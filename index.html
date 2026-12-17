@@ -1,0 +1,298 @@
+# Interactive Asymptote Tutor (AoPS Style)
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Asymptote Tutor (AoPS Style)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    code, pre, textarea.code-editor {
+      font-family: 'Fira Code', monospace;
+    }
+    .grid-bg {
+      background-image: 
+        linear-gradient(to right, #e2e8f0 1px, transparent 1px),
+        linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar (Mobile-First Responsive Layout) -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand Title (Full display, never cut off) -->
+      <div class="flex items-center space-x-2.5">
+        <div class="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-bold text-base sm:text-lg shadow-sm flex-shrink-0">
+          [asy]
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">Asymptote Mastery</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 leading-snug">AoPS TeXer Edition • Interactive Vector Graphics</p>
+        </div>
+      </div>
+
+      <!-- Progress Bar, Score & Account Controls (Wraps cleanly on narrow phones) -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-4 w-full sm:w-auto justify-between sm:justify-end pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+        <!-- Progress Indicator (Visible on both mobile & desktop) -->
+        <div class="flex flex-col items-start sm:items-end">
+          <div class="text-[11px] sm:text-xs font-semibold text-slate-600 mb-1">
+            Progress: <span id="progress-text" class="text-emerald-600">0 / 7 Completed</span>
+          </div>
+          <div class="w-32 sm:w-44 h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+            <div id="progress-bar" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-2">
+          <!-- XP Pill -->
+          <div class="bg-amber-50 border border-amber-200 text-amber-800 px-2.5 py-1.5 rounded-full text-xs font-bold flex items-center space-x-1 whitespace-nowrap">
+            <span>★</span>
+            <span id="energy-points">0 XP</span>
+          </div>
+
+          <!-- Account Switcher Button (Full text wrapping allowed, no ellipsis cutoff) -->
+          <button id="account-btn" type="button" class="flex items-center space-x-2 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 border border-slate-300 text-slate-800 px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+            <span id="account-avatar" class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0">G</span>
+            <span id="account-name-display" class="break-words text-left">Guest</span>
+            <svg class="w-3.5 h-3.5 text-slate-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Account & Separate Sign-In / Sign-Up Modal -->
+  <div id="account-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden my-auto">
+      <div class="px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border-b border-slate-200 flex items-start justify-between gap-3">
+        <div>
+          <h3 id="modal-auth-heading" class="text-base font-bold text-slate-900">Sign In to Your Account</h3>
+          <p id="modal-auth-subheading" class="text-xs text-slate-500 mt-0.5 leading-relaxed">Access your existing progress or switch saved profiles</p>
+        </div>
+        <button id="close-account-modal" type="button" class="text-slate-400 hover:text-slate-600 p-1.5 -mr-1 flex-shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <!-- Primary Mode Switcher: Sign In vs Sign Up -->
+      <div class="px-4 sm:px-5 pt-4">
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+          <button type="button" id="mode-signin-btn" class="py-2 px-3 rounded-lg bg-slate-900 text-white shadow-sm transition">
+            Sign In
+          </button>
+          <button type="button" id="mode-signup-btn" class="py-2 px-3 rounded-lg text-slate-600 hover:text-slate-900 transition">
+            Sign Up (New Account)
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4 max-h-[78vh] overflow-y-auto">
+        <!-- Real Google Identity Services Button Container (when Client ID is set) -->
+        <div id="gsi-button-wrapper" class="hidden flex justify-center"></div>
+
+        <!-- Continue / Sign Up with Google Button -->
+        <button id="google-signin-btn" type="button" class="w-full flex items-center justify-center space-x-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-semibold text-xs py-3 px-4 rounded-xl shadow-sm transition">
+          <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+            <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.02v3.14C3.05 21.2 7.24 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.03 14.04c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.18H1.02C.37 7.47 0 8.93 0 10.48s.37 3.01 1.02 4.3l4.01-3.14z"/>
+            <path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.02 6.82l4.01 3.14c.98-2.94 3.73-5.21 6.97-5.21z"/>
+          </svg>
+          <span id="google-btn-label">Sign in with Google</span>
+        </button>
+
+        <!-- Google Account Chooser & Client ID Config Drawer -->
+        <div id="google-picker-box" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center space-x-2">
+              <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.02v3.14C3.05 21.2 7.24 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.03 14.04c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.18H1.02C.37 7.47 0 8.93 0 10.48s.37 3.01 1.02 4.3l4.01-3.14z"/>
+                <path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.02 6.82l4.01 3.14c.98-2.94 3.73-5.21 6.97-5.21z"/>
+              </svg>
+              <span class="text-xs font-bold text-slate-900">Choose a Google account</span>
+            </div>
+            <button type="button" id="toggle-gsi-config" class="text-[11px] font-semibold text-blue-600 hover:underline">
+              Connect Google Client ID
+            </button>
+          </div>
+
+          <!-- Saved Google Accounts on this browser/device -->
+          <div id="google-device-accounts" class="space-y-1.5"></div>
+
+          <!-- Use Another Google Account -->
+          <div id="google-add-account-row" class="pt-1 border-t border-slate-200">
+            <button type="button" id="google-use-another-btn" class="w-full flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-slate-200/60 text-left transition">
+              <span class="w-7 h-7 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold flex-shrink-0">+</span>
+              <span class="text-xs font-semibold text-slate-700">Use another Google account</span>
+            </button>
+            <div id="google-new-account-fields" class="hidden mt-2 space-y-2.5 bg-white p-3 rounded-lg border border-slate-200">
+              <input id="google-name-input" type="text" placeholder="Full Name (e.g., Alex Chen)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="google-email-input" type="email" placeholder="Google account (e.g., alex@gmail.com)" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <button id="google-confirm-btn" type="button" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs px-4 py-2 rounded-lg transition">
+                  Continue
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Google OAuth Client ID Setup for Live Hosted Sites -->
+          <div id="gsi-config-panel" class="hidden p-3 rounded-lg bg-blue-50 border border-blue-200 space-y-2 text-[11px] text-blue-950">
+            <p class="leading-relaxed">To show Google's native browser account popup on your hosted domain (e.g. GitHub Pages), paste your Google OAuth 2.0 Web Client ID below:</p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="gsi-client-id-input" type="text" placeholder="123456789-abc.apps.googleusercontent.com" class="flex-1 rounded-lg border border-blue-300 bg-white px-2.5 py-1.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <button type="button" id="save-gsi-client-id-btn" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold px-3 py-1.5 rounded-lg">
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span id="auth-divider-label" class="flex-shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Or Sign In With</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+
+        <!-- Auth Method Tabs -->
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+          <button type="button" data-auth-tab="username" class="auth-tab-btn py-2 px-2 rounded-lg bg-white text-slate-900 shadow-sm transition">
+            Username
+          </button>
+          <button type="button" data-auth-tab="email" class="auth-tab-btn py-2 px-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+            Email
+          </button>
+          <button type="button" data-auth-tab="phone" class="auth-tab-btn py-2 px-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+            Phone
+          </button>
+        </div>
+
+        <!-- Tab 1: Username + Password -->
+        <form id="auth-form-username" class="auth-tab-panel space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+            <input id="input-username" type="text" maxlength="24" placeholder="e.g., EulerFan" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
+              <label class="block text-xs font-semibold text-slate-700">Password</label>
+              <button type="button" class="forgot-pass-trigger signin-only-field text-[11px] font-semibold text-blue-600 hover:text-blue-800 underline underline-offset-2" data-provider="username">Forgot my password?</button>
+            </div>
+            <input id="input-username-pass" type="password" placeholder="Enter password (min 4 chars)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <!-- Sign-Up Only Fields -->
+          <div class="signup-only-field hidden space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm Password</label>
+              <input id="input-username-pass-confirm" type="password" placeholder="Re-enter password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-1 leading-snug">Recovery Hint / Security Word (Optional, helps reset password later)</label>
+              <input id="input-username-hint" type="text" maxlength="40" placeholder="e.g., Favorite mathematician or pet name" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+          <button type="submit" id="submit-username-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs py-2.5 px-4 rounded-lg shadow-sm transition">
+            Sign In with Username
+          </button>
+        </form>
+
+        <!-- Tab 2: Email + Password -->
+        <form id="auth-form-email" class="auth-tab-panel hidden space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+            <input id="input-email" type="email" placeholder="you@example.com" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
+              <label class="block text-xs font-semibold text-slate-700">Password</label>
+              <button type="button" class="forgot-pass-trigger signin-only-field text-[11px] font-semibold text-blue-600 hover:text-blue-800 underline underline-offset-2" data-provider="email">Forgot my password?</button>
+            </div>
+            <input id="input-email-pass" type="password" placeholder="Enter password (min 4 chars)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <!-- Sign-Up Only Fields -->
+          <div class="signup-only-field hidden space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm Password</label>
+              <input id="input-email-pass-confirm" type="password" placeholder="Re-enter password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-1 leading-snug">Recovery Hint / Security Word (Optional)</label>
+              <input id="input-email-hint" type="text" maxlength="40" placeholder="e.g., Favorite theorem or lucky number" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+          <button type="submit" id="submit-email-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs py-2.5 px-4 rounded-lg shadow-sm transition">
+            Sign In with Email
+          </button>
+        </form>
+
+        <!-- Tab 3: Phone + Password -->
+        <form id="auth-form-phone" class="auth-tab-panel hidden space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select id="input-phone-code" class="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="+1">+1 (US/CA)</option>
+                <option value="+44">+44 (UK)</option>
+                <option value="+852">+852 (HK)</option>
+                <option value="+86">+86 (CN)</option>
+                <option value="+65">+65 (SG)</option>
+                <option value="+91">+91 (IN)</option>
+                <option value="+61">+61 (AU)</option>
+              </select>
+              <input id="input-phone" type="tel" placeholder="555-019-2834" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
+              <label class="block text-xs font-semibold text-slate-700">Password</label>
+              <button type="button" class="forgot-pass-trigger signin-only-field text-[11px] font-semibold text-blue-600 hover:text-blue-800 underline underline-offset-2" data-provider="phone">Forgot my password?</button>
+            </div>
+            <input id="input-phone-pass" type="password" placeholder="Enter password (min 4 chars)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <!-- Sign-Up Only Fields -->
+          <div class="signup-only-field hidden space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm Password</label>
+              <input id="input-phone-pass-confirm" type="password" placeholder="Re-enter password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-1 leading-snug">Recovery Hint / Security Word (Optional)</label>
+              <input id="input-phone-hint" type="text" maxlength="40" placeholder="e.g., City born in or favorite number" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+          <button type="submit" id="submit-phone-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs py-2.5 px-4 rounded-lg shadow-sm transition">
+            Sign In with Phone
+          </button>
+        </form>
+
+        <!-- Prompt to switch between Sign In and Sign Up -->
+        <div clas
