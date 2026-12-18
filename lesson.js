@@ -1,5 +1,3 @@
-# lessons.js (File 2 of 4)
-
 const curriculum = [
   {
     id: 0,
