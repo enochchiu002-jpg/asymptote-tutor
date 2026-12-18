@@ -1,5 +1,3 @@
-# auth.js (File 3 of 4)
-
 const STORAGE_KEY = 'asy_mastery_accounts_v2';const ACTIVE_USER_KEY = 'asy_mastery_active_user_v2';const GSI_CLIENT_ID_KEY = 'asy_mastery_gsi_client_id_v1';const GUEST_ID = 'guest:anonymous';const DEFAULT_GOOGLE_CLIENT_ID = '';
 let accountsStore = {};let currentAccountId = GUEST_ID;let currentLessonIdx = 0;let completedLessons = new Set();let totalXP = 0;let savedCodeMap = {};let pendingResetAccountId = null;let authMode = 'signin';
 function escapeHtml(str) {
