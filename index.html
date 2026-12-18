@@ -3,39 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Interactive Asymptote Tutor (AoPS Style)</title>
+  <title>Asymptote Mastery • Khan Academy Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; overflow-x: hidden; }
     code, pre, textarea.code-editor { font-family: 'Fira Code', monospace; }
-    .grid-bg { background-image: linear-gradient(to right, #e2e8f0 1px, transparent 1px), linear-gradient(to bottom, #e2e8f0 1px, transparent 1px); background-size: 20px 20px; }
+    .grid-bg {
+      background-image:
+        linear-gradient(to right, #e2e8f0 1px, transparent 1px),
+        linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar (Khan Academy Mastery Style) -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center space-x-2.5">
-        <div class="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-bold text-base shadow-sm flex-shrink-0">[asy]</div>
+        <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-base shadow-sm flex-shrink-0">[asy]</div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">Asymptote Mastery</h1>
-          <p class="text-[11px] sm:text-xs text-slate-500 leading-snug">AoPS TeXer Edition • Interactive Vector Graphics</p>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">Asymptote Mastery</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 leading-snug">Khan Academy Style • AoPS TeXer Edition</p>
         </div>
       </div>
+
       <div class="flex flex-wrap items-center gap-2 sm:gap-4 w-full sm:w-auto justify-between sm:justify-end pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+        <!-- Course Mastery Progress -->
         <div class="flex flex-col items-start sm:items-end">
-          <div class="text-[11px] sm:text-xs font-semibold text-slate-600 mb-1">Progress: <span id="progress-text" class="text-emerald-600">0 / 7 Completed</span></div>
-          <div class="w-32 sm:w-44 h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-            <div id="progress-bar" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+          <div class="text-[11px] sm:text-xs font-semibold text-slate-600 mb-1">
+            Course Mastery: <span id="progress-text" class="text-blue-600 font-bold">0% (0 / 10 Mastered)</span>
+          </div>
+          <div class="w-36 sm:w-48 h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+            <div id="progress-bar" class="h-full bg-blue-600 transition-all duration-500" style="width: 0%"></div>
           </div>
         </div>
+
         <div class="flex items-center space-x-2">
-          <div class="bg-amber-50 border border-amber-200 text-amber-800 px-2.5 py-1.5 rounded-full text-xs font-bold flex items-center space-x-1 whitespace-nowrap">
-            <span>★</span><span id="energy-points">0 XP</span>
+          <!-- Streak Pill -->
+          <div class="bg-orange-50 border border-orange-200 text-orange-800 px-2.5 py-1.5 rounded-full text-xs font-bold flex items-center space-x-1 whitespace-nowrap" title="Correct Answer Streak">
+            <span>🔥</span><span id="streak-count">0</span>
           </div>
+
+          <!-- Energy Points Pill -->
+          <div class="bg-amber-50 border border-amber-200 text-amber-800 px-2.5 py-1.5 rounded-full text-xs font-bold flex items-center space-x-1 whitespace-nowrap" title="Energy Points">
+            <span>⚡</span><span id="energy-points">0 EP</span>
+          </div>
+
+          <!-- Account Button -->
           <button id="account-btn" type="button" class="flex items-center space-x-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 px-3 py-1.5 rounded-lg text-xs font-semibold transition">
-            <span id="account-avatar" class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0">G</span>
+            <span id="account-avatar" class="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0">G</span>
             <span id="account-name-display" class="break-words text-left">Guest</span>
           </button>
         </div>
@@ -43,12 +62,13 @@
     </div>
   </header>
 
+  <!-- Account & Separate Sign-In / Sign-Up Modal -->
   <div id="account-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden my-auto">
       <div class="px-4 py-3.5 bg-slate-50 border-b border-slate-200 flex items-start justify-between gap-3">
         <div>
           <h3 id="modal-auth-heading" class="text-base font-bold text-slate-900">Sign In to Your Account</h3>
-          <p id="modal-auth-subheading" class="text-xs text-slate-500 mt-0.5">Access your existing progress or switch saved profiles</p>
+          <p id="modal-auth-subheading" class="text-xs text-slate-500 mt-0.5">Save your Mastery levels, Energy Points, and answer history</p>
         </div>
         <button id="close-account-modal" type="button" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
       </div>
@@ -59,29 +79,6 @@
         </div>
       </div>
       <div class="p-4 space-y-3 max-h-[75vh] overflow-y-auto">
-        <div id="gsi-button-wrapper" class="hidden flex justify-center"></div>
-        <button id="google-signin-btn" type="button" class="w-full flex items-center justify-center space-x-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-semibold text-xs py-2.5 px-4 rounded-xl shadow-sm">
-          <span id="google-btn-label">Sign in with Google</span>
-        </button>
-        <div id="google-picker-box" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-900">Choose a Google account</span>
-            <button type="button" id="toggle-gsi-config" class="text-[11px] font-semibold text-blue-600 underline">Client ID</button>
-          </div>
-          <div id="google-device-accounts" class="space-y-1.5"></div>
-          <button type="button" id="google-use-another-btn" class="w-full text-left p-2 rounded-lg hover:bg-slate-200/60 text-xs font-semibold text-slate-700">+ Use another Google account</button>
-          <div id="google-new-account-fields" class="hidden space-y-2 bg-white p-2.5 rounded-lg border border-slate-200">
-            <input id="google-name-input" type="text" placeholder="Full Name" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs" />
-            <div class="flex gap-2">
-              <input id="google-email-input" type="email" placeholder="alex@gmail.com" class="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs" />
-              <button id="google-confirm-btn" type="button" class="bg-blue-600 text-white font-semibold text-xs px-3 py-1.5 rounded-lg">Continue</button>
-            </div>
-          </div>
-          <div id="gsi-config-panel" class="hidden p-2.5 rounded-lg bg-blue-50 border border-blue-200 space-y-1.5 text-[11px]">
-            <input id="gsi-client-id-input" type="text" placeholder="Google OAuth Web Client ID" class="w-full rounded border border-blue-300 bg-white px-2 py-1 text-xs font-mono" />
-            <button type="button" id="save-gsi-client-id-btn" class="bg-blue-600 text-white font-semibold px-3 py-1 rounded">Save</button>
-          </div>
-        </div>
         <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
           <button type="button" data-auth-tab="username" class="auth-tab-btn py-1.5 rounded-lg bg-white text-slate-900 shadow-sm">Username</button>
           <button type="button" data-auth-tab="email" class="auth-tab-btn py-1.5 rounded-lg text-slate-600">Email</button>
@@ -95,7 +92,7 @@
             <input id="input-username-pass-confirm" type="password" placeholder="Confirm password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
             <input id="input-username-hint" type="text" placeholder="Optional recovery security word" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
           </div>
-          <button type="submit" id="submit-username-btn" class="w-full bg-emerald-600 text-white font-semibold text-xs py-2 rounded-lg">Sign In with Username</button>
+          <button type="submit" id="submit-username-btn" class="w-full bg-blue-600 text-white font-semibold text-xs py-2 rounded-lg">Sign In with Username</button>
         </form>
         <form id="auth-form-email" class="auth-tab-panel hidden space-y-2.5">
           <input id="input-email" type="email" placeholder="you@example.com" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
@@ -105,7 +102,7 @@
             <input id="input-email-pass-confirm" type="password" placeholder="Confirm password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
             <input id="input-email-hint" type="text" placeholder="Optional recovery security word" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
           </div>
-          <button type="submit" id="submit-email-btn" class="w-full bg-emerald-600 text-white font-semibold text-xs py-2 rounded-lg">Sign In with Email</button>
+          <button type="submit" id="submit-email-btn" class="w-full bg-blue-600 text-white font-semibold text-xs py-2 rounded-lg">Sign In with Email</button>
         </form>
         <form id="auth-form-phone" class="auth-tab-panel hidden space-y-2.5">
           <div class="flex gap-2">
@@ -120,11 +117,11 @@
             <input id="input-phone-pass-confirm" type="password" placeholder="Confirm password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
             <input id="input-phone-hint" type="text" placeholder="Optional recovery security word" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
           </div>
-          <button type="submit" id="submit-phone-btn" class="w-full bg-emerald-600 text-white font-semibold text-xs py-2 rounded-lg">Sign In with Phone</button>
+          <button type="submit" id="submit-phone-btn" class="w-full bg-blue-600 text-white font-semibold text-xs py-2 rounded-lg">Sign In with Phone</button>
         </form>
         <div class="text-center text-xs text-slate-600">
           <span id="switch-mode-prompt">Don't have an account yet?</span>
-          <button type="button" id="switch-mode-link" class="font-bold text-emerald-700 underline ml-1">Sign Up</button>
+          <button type="button" id="switch-mode-link" class="font-bold text-blue-700 underline ml-1">Sign Up</button>
         </div>
         <div id="forgot-pass-drawer" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
           <div class="flex justify-between text-xs font-bold text-amber-950"><span>Reset Password</span><button type="button" id="close-forgot-drawer" class="underline">Cancel</button></div>
@@ -144,59 +141,112 @@
     </div>
   </div>
 
+  <!-- Main Workspace -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <!-- Left Sidebar: Units & Mastery Curriculum -->
     <aside class="lg:col-span-3 space-y-4">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="p-3.5 bg-slate-50 border-b border-slate-200"><h2 class="text-xs font-bold uppercase text-slate-500">Course Curriculum</h2></div>
-        <nav id="lesson-nav" class="divide-y divide-slate-100"></nav>
+        <div class="p-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Units & Skills</h2>
+          <span class="text-[10px] font-semibold text-slate-500">Mastery Tiers</span>
+        </div>
+        <nav id="lesson-nav" class="divide-y divide-slate-100 max-h-[65vh] overflow-y-auto"></nav>
+      </div>
+
+      <!-- Mastery Legend -->
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 text-xs space-y-2 shadow-sm">
+        <div class="font-bold text-slate-800">Khan-Style Mastery Levels</div>
+        <div class="flex items-center space-x-2 text-slate-600"><span class="w-3 h-3 rounded-sm bg-slate-200 inline-block"></span><span>Not Started</span></div>
+        <div class="flex items-center space-x-2 text-slate-600"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span><span>Attempted / Practiced</span></div>
+        <div class="flex items-center space-x-2 text-slate-600"><span class="w-3 h-3 rounded-sm bg-blue-500 inline-block"></span><span>Proficient (Solved with Hints)</span></div>
+        <div class="flex items-center space-x-2 text-slate-600"><span class="w-3 h-3 rounded-sm bg-purple-600 inline-block"></span><span>Mastered (1st-Try No Hints)</span></div>
       </div>
     </aside>
+
+    <!-- Main Lesson & Interactive Area -->
     <section class="lg:col-span-9 space-y-5">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <span id="lesson-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Lesson 1</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="lesson-unit" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Unit 1</span>
+            <span id="lesson-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">Lesson 1</span>
+            <span id="skill-mastery-pill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">Not Started</span>
+          </div>
           <div class="flex space-x-2">
             <button id="prev-btn" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 text-slate-700 disabled:opacity-40">← Previous</button>
             <button id="next-btn" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white disabled:opacity-40">Next →</button>
           </div>
         </div>
-        <h2 id="lesson-title" class="text-xl font-bold text-slate-900 mb-3">Loading...</h2>
-        <div id="lesson-body" class="text-sm text-slate-700 space-y-3 leading-relaxed break-words"></div>
-        <div id="challenge-box" class="mt-5 bg-slate-50 rounded-xl border-2 border-slate-200 p-4">
-          <h3 class="text-sm font-bold text-slate-900" id="challenge-heading">Practice Challenge</h3>
+
+        <h2 id="lesson-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-3 leading-snug">Loading...</h2>
+        <div id="lesson-body" class="text-sm sm:text-[15px] text-slate-700 space-y-3.5 leading-relaxed break-words"></div>
+
+        <!-- Practice / Checkpoint Box -->
+        <div id="challenge-box" class="mt-5 bg-slate-50 rounded-xl border-2 border-slate-200 p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900" id="challenge-heading">Practice Challenge</h3>
+            <span id="attempt-lock-badge" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">🔒 Answer Recorded</span>
+          </div>
           <p class="text-xs sm:text-sm text-slate-700 mt-1.5 leading-relaxed" id="challenge-prompt"></p>
-          <div id="quiz-options" class="mt-4 space-y-2 hidden"></div>
-          <button id="hint-btn" type="button" class="mt-3 text-xs font-semibold text-blue-600 underline">Need a nudge? View Hint</button>
-          <div id="hint-text" class="hidden mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-900"></div>
+
+          <!-- Multiple Choice Options (With Per-Choice Detailed Explanations) -->
+          <div id="quiz-options" class="mt-4 space-y-2.5 hidden"></div>
+          <div id="quiz-explanation-box" class="hidden mt-3 p-3.5 rounded-xl border text-xs sm:text-sm leading-relaxed"></div>
+
+          <!-- Progressive Step-by-Step Hints (Khan Academy Style) -->
+          <div id="hint-controls" class="mt-4 flex flex-wrap items-center gap-3">
+            <button id="hint-btn" type="button" class="text-xs font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3 py-1.5 rounded-lg transition">
+              💡 Get a Step-by-Step Hint (0/2)
+            </button>
+            <span id="hint-penalty-note" class="text-[11px] text-slate-500">Using a hint caps skill mastery at Proficient (instead of Mastered).</span>
+          </div>
+          <div id="hints-container" class="mt-2.5 space-y-2"></div>
         </div>
       </div>
+
+      <!-- Interactive [asy] Editor + Live Canvas -->
       <div id="sandbox-container" class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div class="bg-slate-900 rounded-xl shadow-md overflow-hidden flex flex-col border border-slate-800">
-          <div class="px-3.5 py-2 bg-slate-800 border-b border-slate-700 flex justify-between">
+          <div class="px-3.5 py-2 bg-slate-800 border-b border-slate-700 flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-mono text-slate-300">aops_texer.asy</span>
-            <button id="reset-code-btn" class="text-xs text-slate-300 underline">Reset</button>
+            <div class="flex items-center space-x-3">
+              <button id="load-preset-btn" type="button" class="hidden text-xs text-amber-300 hover:text-amber-200 underline">Load Contest Template</button>
+              <button id="reset-code-btn" type="button" class="text-xs text-slate-300 hover:text-white underline">Reset</button>
+            </div>
           </div>
           <div class="px-4 py-1 bg-slate-950 text-emerald-400 font-mono text-xs">[asy]</div>
-          <textarea id="code-editor" spellcheck="false" rows="9" class="code-editor w-full flex-1 bg-slate-900 text-slate-100 p-3.5 text-xs sm:text-sm focus:outline-none resize-none"></textarea>
+          <textarea id="code-editor" spellcheck="false" rows="10" class="code-editor w-full flex-1 bg-slate-900 text-slate-100 p-3.5 text-xs sm:text-sm focus:outline-none resize-none leading-relaxed"></textarea>
           <div class="px-4 py-1 bg-slate-950 text-emerald-400 font-mono text-xs">[/asy]</div>
-          <div class="p-3 bg-slate-800"><button id="run-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm py-2.5 rounded-lg">Compile & Check Answer</button></div>
+          <div class="p-3 bg-slate-800">
+            <button id="run-btn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm py-2.5 rounded-lg shadow transition">
+              Compile & Check Answer
+            </button>
+          </div>
         </div>
+
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
           <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
             <span class="text-xs font-bold uppercase text-slate-600">Rendered Preview</span>
-            <label class="text-xs text-slate-600 flex items-center space-x-1"><input type="checkbox" id="toggle-grid" checked><span>Grid</span></label>
+            <label class="text-xs text-slate-600 flex items-center space-x-1.5 cursor-pointer">
+              <input type="checkbox" id="toggle-grid" checked class="rounded text-blue-600">
+              <span>Coordinate Grid</span>
+            </label>
           </div>
-          <div id="canvas-wrapper" class="relative flex-1 min-h-[260px] flex items-center justify-center grid-bg p-3">
+          <div id="canvas-wrapper" class="relative flex-1 min-h-[270px] flex items-center justify-center grid-bg p-3">
             <canvas id="asy-canvas"></canvas>
           </div>
-          <div id="feedback-panel" class="p-3.5 border-t border-slate-200 bg-slate-50 text-xs text-slate-500">Click Compile & Check Answer to test your diagram.</div>
+          <div id="feedback-panel" class="p-3.5 border-t border-slate-200 bg-slate-50 text-xs text-slate-600 leading-relaxed">
+            Click <strong>Compile & Check Answer</strong> to render your Asymptote diagram and check your solution.
+          </div>
         </div>
       </div>
     </section>
   </main>
+
   <script src="lessons.js"></script>
   <script src="auth.js"></script>
   <script src="engine.js"></script>
 </body>
 </html>
+
 
