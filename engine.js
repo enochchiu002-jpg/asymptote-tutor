@@ -1,5 +1,3 @@
-# engine.js (File 4 of 4)
-
 const colorMap = {
   red: '#ef4444',
   blue: '#2563eb',
