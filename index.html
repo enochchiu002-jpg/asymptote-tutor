@@ -41,6 +41,9 @@
         </div>
 
         <div class="flex items-center space-x-1.5 sm:space-x-2">
+          <button id="ai-tutor-btn" type="button" class="bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1 whitespace-nowrap transition">
+            <span>✨</span><span>AI Tutor</span>
+          </button>
           <button id="templates-btn" type="button" class="bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1 whitespace-nowrap transition">
             <span>📦</span><span>Templates</span>
           </button>
@@ -154,6 +157,47 @@
     </div>
   </div>
 
+  <!-- AI Asymptote Tutor & Debugger Modal -->
+  <div id="ai-tutor-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-purple-200 shadow-xl max-w-2xl w-full overflow-hidden my-auto flex flex-col">
+      <div class="px-4 py-3.5 bg-purple-50 border-b border-purple-200 flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-extrabold text-purple-950 flex items-center space-x-1.5">
+            <span>✨</span><span>AI Asymptote Tutor & Context-Aware Debugger</span>
+          </h3>
+          <p id="ai-learned-summary" class="text-[11px] text-purple-800 mt-0.5">Calibrated to your learned skills & current problem</p>
+        </div>
+        <button id="close-ai-modal" type="button" class="text-purple-500 hover:text-purple-800 p-1 font-bold">✕</button>
+      </div>
+
+      <!-- Quick AI Diagnostic Actions -->
+      <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-1.5">
+        <button type="button" data-ai-action="debug" class="ai-quick-btn text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white px-3 py-1.5 rounded-lg shadow-sm transition">
+          🐞 Debug My Current Code
+        </button>
+        <button type="button" data-ai-action="mistake" class="ai-quick-btn text-xs font-bold bg-white hover:bg-purple-50 text-purple-900 border border-purple-200 px-3 py-1.5 rounded-lg transition">
+          🔍 Explain My Mistake / Answer
+        </button>
+        <button type="button" data-ai-action="walkthrough" class="ai-quick-btn text-xs font-bold bg-white hover:bg-purple-50 text-purple-900 border border-purple-200 px-3 py-1.5 rounded-lg transition">
+          🧭 Guide Using My Learned Skills
+        </button>
+      </div>
+
+      <!-- AI Conversation Feed -->
+      <div id="ai-chat-feed" class="p-4 space-y-3 max-h-[52vh] overflow-y-auto bg-white text-xs sm:text-sm leading-relaxed">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Ask Any Question Input -->
+      <form id="ai-ask-form" class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2">
+        <input id="ai-question-input" type="text" placeholder="Ask about your code, an error, or a concept you've learned..." class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        <button type="submit" class="bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-sm transition">
+          Ask AI
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- Main Workspace -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
     <!-- Left Sidebar: Searchable 100-Lesson Curriculum + Quick Snippets -->
@@ -211,8 +255,11 @@
         <div id="challenge-box" class="mt-5 bg-slate-50 rounded-xl border-2 border-slate-200 p-4 sm:p-5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-sm sm:text-base font-bold text-slate-900" id="challenge-heading">Practice Challenge</h3>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span id="attempt-lock-badge" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">✓ Answer Confirmed</span>
+              <button id="explain-answer-ai-btn" type="button" class="text-xs font-bold px-3 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 transition">
+                ✨ Ask AI to Explain
+              </button>
               <button id="retry-btn" type="button" class="hidden text-xs font-bold px-3 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition">
                 ↻ Retry Question (Keep History)
               </button>
@@ -258,6 +305,7 @@
           <div class="px-3.5 py-2 bg-slate-800 border-b border-slate-700 flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-mono text-slate-300">aops_texer.asy</span>
             <div class="flex items-center space-x-3">
+              <button id="debug-code-ai-btn" type="button" class="text-xs text-purple-300 hover:text-purple-200 font-semibold">✨ AI Debug</button>
               <button id="load-preset-btn" type="button" class="hidden text-xs text-amber-300 hover:text-amber-200 underline">Load Contest Template</button>
               <button id="reset-code-btn" type="button" class="text-xs text-slate-300 hover:text-white underline">Reset</button>
             </div>
