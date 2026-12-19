@@ -1,3 +1,5 @@
+# engine.js (Null-Safe Fixed Edition)
+
 const colorMap = {
   red: '#ef4444', blue: '#2563eb', green: '#16a34a', heavygreen: '#15803d',
   yellow: '#fef08a', lightblue: '#bfdbfe', lightred: '#fecaca', lightgreen: '#bbf7d0',
@@ -46,6 +48,10 @@ const commonTemplates = [
     code: 'size(160);\nimport three;\ndraw(unitcube);\ndraw((0,0,0)--(1,1,1), red + dashed);\n'
   }
 ];
+function setEl(id, fn) {
+  const el = document.getElementById(id);
+  if (el) fn(el);
+}
 function splitTopLevel(str, delimiter) {
   const parts = [];
   let depth = 0, inStr = false, current = '';
@@ -370,8 +376,10 @@ function parseAsymptote(code) {
 function renderAsymptote(parsed) {
   const canvas = document.getElementById('asy-canvas');
   const wrapper = document.getElementById('canvas-wrapper');
-  const showGrid = document.getElementById('toggle-grid').checked;
-  const sizePx = Math.min(wrapper.clientWidth - 24, 300);
+  if (!canvas || !wrapper) return;
+  const gridToggle = document.getElementById('toggle-grid');
+  const showGrid = gridToggle ? gridToggle.checked : true;
+  const sizePx = Math.min(Math.max(wrapper.clientWidth - 24, 220), 300);
   canvas.width = sizePx;
   canvas.height = sizePx;
   const ctx = canvas.getContext('2d');
@@ -489,20 +497,23 @@ function getMasteryIcon(level) {
 function updateMasteryHeader() {
   const gradable = curriculum.filter(c => c.type !== 'sandbox');
   let pts = 0;
+  let completedSkills = 0;
   gradable.forEach(c => {
     const lvl = skillMastery[c.id];
-    if (lvl === 'mastered') pts += 1;
-    else if (lvl === 'proficient') pts += 0.75;
-    else if (lvl === 'practiced') pts += 0.4;
+    if (lvl === 'mastered') { pts += 1; completedSkills += 1; }
+    else if (lvl === 'proficient') { pts += 0.75; completedSkills += 1; }
+    else if (lvl === 'practiced') { pts += 0.4; }
   });
   const pct = Math.round((pts / gradable.length) * 100);
-  document.getElementById('mastery-pct-text').textContent = `${pct}%`;
-  document.getElementById('mastery-bar').style.width = `${pct}%`;
-  document.getElementById('energy-points').textContent = `${totalEP.toLocaleString()} EP`;
-  document.getElementById('streak-count').textContent = `${currentStreak} Streak`;
+  setEl('mastery-pct-text', el => { el.textContent = `${pct}% (${completedSkills} / ${gradable.length} Skills)`; });
+  setEl('mastery-bar', el => { el.style.width = `${pct}%`; });
+  setEl('energy-points', el => { el.textContent = `${totalEP.toLocaleString()} EP`; });
+  setEl('streak-count', el => { el.textContent = `${currentStreak}`; });
+  setEl('lesson-counter-badge', el => { el.textContent = `${currentLessonIdx + 1} / ${curriculum.length}`; });
 }
 function renderNav(filterText = '') {
   const nav = document.getElementById('lesson-nav');
+  if (!nav) return;
   nav.innerHTML = '';
   const q = filterText.trim().toLowerCase();
   let lastUnit = '';
@@ -529,7 +540,9 @@ let hintStep = 0;let pendingQuizSelection = null;let isRetryMode = false;
 function renderAttemptHistory(lessonId) {
   const container = document.getElementById('attempt-history-container');
   const listEl = document.getElementById('attempt-history-list');
+  if (!container || !listEl) return;
   const records = attemptHistory[lessonId] || [];
+  setEl('history-count', el => { el.textContent = records.length; });
   if (records.length === 0) {
     container.classList.add('hidden');
     return;
@@ -546,6 +559,7 @@ function renderAttemptHistory(lessonId) {
   });
 }
 function loadLesson(idx) {
+  if (idx < 0 || idx >= curriculum.length) idx = 0;
   currentLessonIdx = idx;
   hintStep = 0;
   pendingQuizSelection = null;
@@ -553,115 +567,119 @@ function loadLesson(idx) {
   saveStorage();
 
   const lesson = curriculum[idx];
-  document.getElementById('lesson-unit-tag').textContent = lesson.unit;
-  document.getElementById('lesson-badge').textContent = lesson.badge;
-  document.getElementById('lesson-title').textContent = lesson.title;
-  document.getElementById('lesson-body').innerHTML = lesson.content;
-  document.getElementById('challenge-heading').textContent = lesson.challengeHeading;
-  document.getElementById('challenge-prompt').innerHTML = lesson.challengePrompt;
+  setEl('lesson-unit-tag', el => { el.textContent = lesson.unit; });
+  setEl('lesson-badge', el => { el.textContent = lesson.badge; });
+  setEl('lesson-title', el => { el.textContent = lesson.title; });
+  setEl('lesson-body', el => { el.innerHTML = lesson.content; });
+  setEl('challenge-heading', el => { el.textContent = lesson.challengeHeading; });
+  setEl('challenge-prompt', el => { el.innerHTML = lesson.challengePrompt; });
 
-  const badgeEl = document.getElementById('skill-mastery-badge');
   const lvl = skillMastery[lesson.id];
-  if (lesson.type === 'sandbox') {
-    badgeEl.textContent = 'Free-Draw Mode';
-    badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
-  } else if (lvl === 'mastered') {
-    badgeEl.textContent = '👑 Mastered';
-    badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-800';
-  } else if (lvl === 'proficient') {
-    badgeEl.textContent = '★★ Proficient';
-    badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800';
-  } else if (lvl === 'practiced') {
-    badgeEl.textContent = '★ Practiced';
-    badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800';
-  } else {
-    badgeEl.textContent = 'Not Started';
-    badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600';
-  }
+  setEl('skill-mastery-badge', badgeEl => {
+    if (lesson.type === 'sandbox') {
+      badgeEl.textContent = 'Free-Draw Mode';
+      badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+    } else if (lvl === 'mastered') {
+      badgeEl.textContent = '👑 Mastered';
+      badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-800';
+    } else if (lvl === 'proficient') {
+      badgeEl.textContent = '★★ Proficient';
+      badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800';
+    } else if (lvl === 'practiced') {
+      badgeEl.textContent = '★ Practiced';
+      badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800';
+    } else {
+      badgeEl.textContent = 'Not Started';
+      badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600';
+    }
+  });
 
-  document.getElementById('hint-text').classList.add('hidden');
-  document.getElementById('hint-btn').textContent = `💡 Get a Hint (1/${lesson.hints.length})`;
-  document.getElementById('prev-btn').disabled = idx === 0;
-  document.getElementById('next-btn').disabled = idx === curriculum.length - 1;
+  setEl('hint-text', el => el.classList.add('hidden'));
+  setEl('hint-btn', el => { el.textContent = `💡 Get a Step-by-Step Hint (0/${lesson.hints.length})`; });
+  setEl('prev-btn', el => { el.disabled = idx === 0; });
+  setEl('next-btn', el => { el.disabled = idx === curriculum.length - 1; });
 
-  const sandbox = document.getElementById('sandbox-container');
-  const quizOptions = document.getElementById('quiz-options');
-  const quizConfirmBar = document.getElementById('quiz-confirm-bar');
-  const quizFeedback = document.getElementById('quiz-feedback');
-  const retryBtn = document.getElementById('retry-btn');
   const records = attemptHistory[lesson.id] || [];
-
-  retryBtn.classList.toggle('hidden', records.length === 0);
+  setEl('retry-btn', el => el.classList.toggle('hidden', records.length === 0));
+  setEl('confirmed-status-bar', el => el.classList.toggle('hidden', records.length === 0 || isRetryMode));
   renderAttemptHistory(lesson.id);
 
   if (lesson.type === 'code' || lesson.type === 'sandbox') {
-    sandbox.classList.remove('hidden');
-    quizOptions.classList.add('hidden');
-    quizConfirmBar.classList.add('hidden');
-    quizFeedback.classList.add('hidden');
-    document.getElementById('load-preset-btn').classList.toggle('hidden', lesson.type !== 'sandbox');
+    setEl('sandbox-container', el => el.classList.remove('hidden'));
+    setEl('quiz-options', el => el.classList.add('hidden'));
+    setEl('quiz-confirm-bar', el => el.classList.add('hidden'));
+    setEl('quiz-feedback', el => el.classList.add('hidden'));
+    setEl('load-preset-btn', el => el.classList.toggle('hidden', lesson.type !== 'sandbox'));
     const editor = document.getElementById('code-editor');
     const initialCode = savedCodeMap[lesson.id] !== undefined ? savedCodeMap[lesson.id] : lesson.starterCode;
-    editor.value = initialCode;
-    document.getElementById('feedback-panel').innerHTML = `<p class="text-slate-600 text-xs">Click <strong>▶ Test / Preview Code</strong> to inspect your diagram freely, then click <strong>✓ Confirm Answer</strong> when ready to submit.</p>`;
+    if (editor) editor.value = initialCode;
+    setEl('feedback-panel', el => {
+      el.innerHTML = `<p class="text-slate-600 text-xs">Click <strong>▶ Test / Preview Code</strong> to inspect your diagram freely, then click <strong>✓ Confirm Answer</strong> when ready to submit.</p>`;
+    });
     renderAsymptote(parseAsymptote(initialCode));
   } else {
-    sandbox.classList.add('hidden');
-    quizOptions.classList.remove('hidden');
-    quizConfirmBar.classList.remove('hidden');
-    document.getElementById('confirm-quiz-btn').disabled = true;
-    quizOptions.innerHTML = '';
-    const lastRec = records.length > 0 ? records[records.length - 1] : null;
-    const isLocked = lastRec !== null && !isRetryMode;
+    setEl('sandbox-container', el => el.classList.add('hidden'));
+    setEl('quiz-options', el => el.classList.remove('hidden'));
+    setEl('quiz-confirm-bar', el => el.classList.remove('hidden'));
+    setEl('confirm-quiz-btn', el => { el.disabled = true; });
+    const quizOptions = document.getElementById('quiz-options');
+    if (quizOptions) {
+      quizOptions.innerHTML = '';
+      const lastRec = records.length > 0 ? records[records.length - 1] : null;
+      const isLocked = lastRec !== null && !isRetryMode;
 
-    lesson.options.forEach((opt, oIdx) => {
-      const optBtn = document.createElement('button');
-      const isChosen = lastRec && lastRec.selectedIdx === oIdx;
-      let cls = 'w-full text-left p-3.5 rounded-lg border text-xs sm:text-sm transition flex flex-col space-y-1.5 ';
+      lesson.options.forEach((opt, oIdx) => {
+        const optBtn = document.createElement('button');
+        const isChosen = lastRec && lastRec.selectedIdx === oIdx;
+        let cls = 'w-full text-left p-3.5 rounded-lg border text-xs sm:text-sm transition flex flex-col space-y-1.5 ';
+        if (isLocked) {
+          if (opt.correct) cls += 'border-2 border-emerald-500 bg-emerald-50/90 text-emerald-950 font-medium';
+          else if (isChosen) cls += 'border-2 border-rose-400 bg-rose-50/90 text-rose-950';
+          else cls += 'border-slate-200 bg-white/80 text-slate-600';
+        } else {
+          cls += 'border-slate-300 bg-white hover:border-blue-500 hover:bg-blue-50/40 text-slate-800';
+        }
+        optBtn.className = cls;
+
+        let html = `<div class="flex items-start space-x-3 w-full"><span class="w-6 h-6 rounded-full border border-slate-300 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">${String.fromCharCode(65 + oIdx)}</span><span class="leading-relaxed break-words flex-1">${opt.text}</span></div>`;
+        if (isLocked) {
+          const tag = opt.correct ? '✓ Correct Answer' : (isChosen ? '✕ Your Confirmed Choice' : 'Why this is incorrect');
+          html += `<div class="ml-9 p-2.5 rounded-md text-xs leading-relaxed ${opt.correct ? 'bg-emerald-100/80 text-emerald-950' : 'bg-slate-100 text-slate-700'}"><strong>${tag}:</strong> ${opt.explanation}</div>`;
+        }
+        optBtn.innerHTML = html;
+
+        if (!isLocked) {
+          optBtn.onclick = () => {
+            pendingQuizSelection = oIdx;
+            setEl('confirm-quiz-btn', el => { el.disabled = false; });
+            Array.from(quizOptions.children).forEach((el, i) => {
+              el.className = i === oIdx
+                ? 'w-full text-left p-3.5 rounded-lg border-2 border-blue-600 bg-blue-50/70 text-xs sm:text-sm text-slate-900 font-medium flex flex-col space-y-1.5'
+                : 'w-full text-left p-3.5 rounded-lg border border-slate-300 bg-white hover:border-blue-500 text-xs sm:text-sm text-slate-800 flex flex-col space-y-1.5';
+            });
+          };
+        }
+        quizOptions.appendChild(optBtn);
+      });
+
       if (isLocked) {
-        if (opt.correct) cls += 'border-2 border-emerald-500 bg-emerald-50/90 text-emerald-950 font-medium';
-        else if (isChosen) cls += 'border-2 border-rose-400 bg-rose-50/90 text-rose-950';
-        else cls += 'border-slate-200 bg-white/80 text-slate-600';
+        setEl('quiz-confirm-bar', el => el.classList.add('hidden'));
+        setEl('quiz-feedback', el => {
+          el.classList.remove('hidden');
+          el.className = lastRec.pass
+            ? 'mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900'
+            : 'mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900';
+          el.innerHTML = lastRec.pass
+            ? `<strong>✓ Confirmed Correct!</strong> All choice explanations are unlocked above. Click <strong>↻ Retry Question</strong> if you want to practice again.`
+            : `<strong>✕ Answer Confirmed.</strong> Review the explanation for every option above, then click <strong>↻ Retry Question</strong> to try again!`;
+        });
       } else {
-        cls += 'border-slate-300 bg-white hover:border-blue-500 hover:bg-blue-50/40 text-slate-800';
+        setEl('quiz-feedback', el => el.classList.add('hidden'));
       }
-      optBtn.className = cls;
-
-      let html = `<div class="flex items-start space-x-3 w-full"><span class="w-6 h-6 rounded-full border border-slate-300 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">${String.fromCharCode(65 + oIdx)}</span><span class="leading-relaxed break-words flex-1">${opt.text}</span></div>`;
-      if (isLocked) {
-        const tag = opt.correct ? '✓ Correct Answer' : (isChosen ? '✕ Your Confirmed Choice' : 'Why this is incorrect');
-        html += `<div class="ml-9 p-2.5 rounded-md text-xs leading-relaxed ${opt.correct ? 'bg-emerald-100/80 text-emerald-950' : 'bg-slate-100 text-slate-700'}"><strong>${tag}:</strong> ${opt.explanation}</div>`;
-      }
-      optBtn.innerHTML = html;
-
-      if (!isLocked) {
-        optBtn.onclick = () => {
-          pendingQuizSelection = oIdx;
-          document.getElementById('confirm-quiz-btn').disabled = false;
-          Array.from(quizOptions.children).forEach((el, i) => {
-            el.className = i === oIdx
-              ? 'w-full text-left p-3.5 rounded-lg border-2 border-blue-600 bg-blue-50/70 text-xs sm:text-sm text-slate-900 font-medium flex flex-col space-y-1.5'
-              : 'w-full text-left p-3.5 rounded-lg border border-slate-300 bg-white hover:border-blue-500 text-xs sm:text-sm text-slate-800 flex flex-col space-y-1.5';
-          });
-        };
-      }
-      quizOptions.appendChild(optBtn);
-    });
-
-    if (isLocked) {
-      quizConfirmBar.classList.add('hidden');
-      quizFeedback.classList.remove('hidden');
-      quizFeedback.className = lastRec.pass
-        ? 'mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900'
-        : 'mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900';
-      quizFeedback.innerHTML = lastRec.pass
-        ? `<strong>✓ Confirmed Correct!</strong> All choice explanations are unlocked above. Click <strong>↻ Retry Question</strong> if you want to practice again.`
-        : `<strong>✕ Answer Confirmed.</strong> Review the explanation for every option above, then click <strong>↻ Retry Question</strong> to try again!`;
-    } else {
-      quizFeedback.classList.add('hidden');
     }
   }
-  renderNav(document.getElementById('curriculum-search').value);
+  const searchInp = document.getElementById('curriculum-search');
+  renderNav(searchInp ? searchInp.value : '');
 }
 function recordAttempt(lesson, pass, submissionText, selectedIdx = null) {
   if (!attemptHistory[lesson.id]) attemptHistory[lesson.id] = [];
@@ -676,8 +694,8 @@ function recordAttempt(lesson, pass, submissionText, selectedIdx = null) {
     currentStreak += 1;
     const prev = skillMastery[lesson.id];
     if (!prev) {
-      skillMastery[lesson.id] = isFirstAttempt ? 'mastered' : 'proficient';
-      totalEP += lesson.ep + (isFirstAttempt ? 50 : 0);
+      skillMastery[lesson.id] = isFirstAttempt && hintStep === 0 ? 'mastered' : 'proficient';
+      totalEP += lesson.ep + (isFirstAttempt && hintStep === 0 ? 50 : 0);
     } else if (prev === 'practiced') {
       skillMastery[lesson.id] = 'proficient';
       totalEP += Math.round(lesson.ep * 0.5);
@@ -688,10 +706,10 @@ function recordAttempt(lesson, pass, submissionText, selectedIdx = null) {
   }
   saveStorage();
 }
-// --- AI Tutor & Debugger ---
-function generateAIResponse(userQuestion) {
+// --- AI Tutor & Debugger (Context-Aware of User's Completed Skills) ---function generateAIResponse(userQuestion) {
   const lesson = curriculum[currentLessonIdx];
-  const code = document.getElementById('code-editor').value || '';
+  const editor = document.getElementById('code-editor');
+  const code = editor ? editor.value : '';
   const parsed = parseAsymptote(code);
   const completedNames = curriculum
     .filter(c => skillMastery[c.id] === 'mastered' || skillMastery[c.id] === 'proficient')
@@ -734,6 +752,7 @@ function generateAIResponse(userQuestion) {
 }
 function appendAIMessage(role, text) {
   const box = document.getElementById('ai-chat-messages');
+  if (!box) return;
   const div = document.createElement('div');
   div.className = role === 'user'
     ? 'ml-8 p-3 rounded-xl bg-indigo-600 text-white text-xs leading-relaxed whitespace-pre-wrap'
@@ -743,9 +762,9 @@ function appendAIMessage(role, text) {
   box.scrollTop = box.scrollHeight;
 }
 function openAITutor(autoPrompt = '') {
-  document.getElementById('ai-modal').classList.remove('hidden');
+  setEl('ai-modal', el => el.classList.remove('hidden'));
   const box = document.getElementById('ai-chat-messages');
-  if (box.children.length === 0) {
+  if (box && box.children.length === 0) {
     appendAIMessage('ai', "Hi! I'm your AoPS Asymptote AI Tutor. I track the skills you've mastered so far and can inspect your current code or quiz attempt. Ask me anything or tap a quick button below!");
   }
   if (autoPrompt) {
@@ -753,9 +772,9 @@ function openAITutor(autoPrompt = '') {
     appendAIMessage('ai', generateAIResponse(autoPrompt));
   }
 }
-// --- Common Templates Drawer ---
-function renderTemplatesList() {
+// --- Common Templates Drawer ---function renderTemplatesList() {
   const list = document.getElementById('templates-list');
+  if (!list) return;
   list.innerHTML = '';
   commonTemplates.forEach(tpl => {
     const card = document.createElement('div');
@@ -766,122 +785,152 @@ function renderTemplatesList() {
       </div>
       <pre class="bg-slate-900 text-slate-100 p-2.5 rounded-lg text-[11px] font-mono overflow-x-auto">${escapeHtml(tpl.code)}</pre>`;
     card.querySelector('.insert-tpl-btn').onclick = () => {
-      const ed = document.getElementById('code-editor');
-      ed.value = tpl.code;
+      setEl('code-editor', ed => { ed.value = tpl.code; });
       savedCodeMap[curriculum[currentLessonIdx].id] = tpl.code;
       saveStorage();
       renderAsymptote(parseAsymptote(tpl.code));
-      document.getElementById('templates-modal').classList.add('hidden');
+      setEl('templates-modal', el => el.classList.add('hidden'));
     };
     list.appendChild(card);
   });
 }
-// --- Wire Up All Event Listeners ---
-document.getElementById('test-code-btn').onclick = () => {
-  const lesson = curriculum[currentLessonIdx];
-  const code = document.getElementById('code-editor').value;
-  savedCodeMap[lesson.id] = code;
-  saveStorage();
-  const parsed = parseAsymptote(code);
-  renderAsymptote(parsed);
-  const fb = document.getElementById('feedback-panel');
-  if (parsed.errors.length > 0) {
-    fb.innerHTML = `<div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 text-xs"><strong>Preview Syntax Error:</strong> ${parsed.errors[0]}</div>`;
-  } else {
-    fb.innerHTML = `<div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs"><strong>▶ Preview Rendered!</strong> No points locked yet. Click <strong>✓ Confirm Answer</strong> when you are ready to submit.</div>`;
-  }
-};
+// --- Wire Up All Event Listeners Safely ---
+setEl('test-code-btn', btn => {
+  btn.onclick = () => {
+    const lesson = curriculum[currentLessonIdx];
+    const editor = document.getElementById('code-editor');
+    const code = editor ? editor.value : '';
+    savedCodeMap[lesson.id] = code;
+    saveStorage();
+    const parsed = parseAsymptote(code);
+    renderAsymptote(parsed);
+    setEl('feedback-panel', fb => {
+      if (parsed.errors.length > 0) {
+        fb.innerHTML = `<div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 text-xs"><strong>Preview Syntax Error:</strong> ${parsed.errors[0]}</div>`;
+      } else {
+        fb.innerHTML = `<div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs"><strong>▶ Preview Rendered!</strong> No points locked yet. Click <strong>✓ Confirm Answer</strong> when you are ready to submit.</div>`;
+      }
+    });
+  };
+});
 
-document.getElementById('confirm-code-btn').onclick = () => {
-  const lesson = curriculum[currentLessonIdx];
-  const code = document.getElementById('code-editor').value;
-  savedCodeMap[lesson.id] = code;
-  const parsed = parseAsymptote(code);
-  renderAsymptote(parsed);
-  const fb = document.getElementById('feedback-panel');
+setEl('confirm-code-btn', btn => {
+  btn.onclick = () => {
+    const lesson = curriculum[currentLessonIdx];
+    const editor = document.getElementById('code-editor');
+    const code = editor ? editor.value : '';
+    savedCodeMap[lesson.id] = code;
+    const parsed = parseAsymptote(code);
+    renderAsymptote(parsed);
 
-  if (lesson.type === 'sandbox') {
-    recordAttempt(lesson, true, code);
-    renderAttemptHistory(lesson.id);
-    document.getElementById('retry-btn').classList.remove('hidden');
-    fb.innerHTML = `<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><strong>✓ Snapshot Saved!</strong> Your custom Asymptote diagram has been saved to Attempt History.</div>`;
-    return;
-  }
+    if (lesson.type === 'sandbox') {
+      recordAttempt(lesson, true, code);
+      renderAttemptHistory(lesson.id);
+      setEl('retry-btn', el => el.classList.remove('hidden'));
+      setEl('feedback-panel', fb => {
+        fb.innerHTML = `<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><strong>✓ Snapshot Saved!</strong> Your custom Asymptote diagram has been saved to Attempt History.</div>`;
+      });
+      return;
+    }
 
-  const res = lesson.validate(parsed);
-  recordAttempt(lesson, res.pass, code);
-  isRetryMode = false;
-  loadLesson(currentLessonIdx);
-  const fbAfter = document.getElementById('feedback-panel');
-  if (res.pass) {
-    fbAfter.innerHTML = `<div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><strong>✓ Confirmed & Passed (+${lesson.ep} EP)!</strong> ${res.msg}</div>`;
-  } else {
-    fbAfter.innerHTML = `<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs"><strong>✕ Confirmed — Not Quite Yet:</strong> ${res.msg} (Click <strong>✨ Ask AI to Explain</strong> or <strong>↻ Retry Question</strong>!)</div>`;
-  }
-};
+    const res = lesson.validate(parsed);
+    recordAttempt(lesson, res.pass, code);
+    isRetryMode = false;
+    loadLesson(currentLessonIdx);
+    setEl('feedback-panel', fbAfter => {
+      if (res.pass) {
+        fbAfter.innerHTML = `<div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><strong>✓ Confirmed & Passed (+${lesson.ep} EP)!</strong> ${res.msg}</div>`;
+      } else {
+        fbAfter.innerHTML = `<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs"><strong>✕ Confirmed — Not Quite Yet:</strong> ${res.msg} (Click <strong>✨ Ask AI to Explain</strong> or <strong>↻ Retry Question</strong>!)</div>`;
+      }
+    });
+  };
+});
 
-document.getElementById('confirm-quiz-btn').onclick = () => {
-  const lesson = curriculum[currentLessonIdx];
-  if (pendingQuizSelection === null) return;
-  const opt = lesson.options[pendingQuizSelection];
-  recordAttempt(lesson, opt.correct, `Choice ${String.fromCharCode(65 + pendingQuizSelection)}: ${opt.text}`, pendingQuizSelection);
-  isRetryMode = false;
-  loadLesson(currentLessonIdx);
-};
+setEl('confirm-quiz-btn', btn => {
+  btn.onclick = () => {
+    const lesson = curriculum[currentLessonIdx];
+    if (pendingQuizSelection === null) return;
+    const opt = lesson.options[pendingQuizSelection];
+    recordAttempt(lesson, opt.correct, `Choice ${String.fromCharCode(65 + pendingQuizSelection)}: ${opt.text}`, pendingQuizSelection);
+    isRetryMode = false;
+    loadLesson(currentLessonIdx);
+  };
+});
 
-document.getElementById('retry-btn').onclick = () => {
-  isRetryMode = true;
-  loadLesson(currentLessonIdx);
-};
+setEl('retry-btn', btn => {
+  btn.onclick = () => {
+    isRetryMode = true;
+    loadLesson(currentLessonIdx);
+  };
+});
 
-document.getElementById('toggle-history-btn').onclick = () => {
-  document.getElementById('attempt-history-list').classList.toggle('hidden');
-};
+setEl('toggle-history-btn', btn => {
+  btn.onclick = () => setEl('attempt-history-list', el => el.classList.toggle('hidden'));
+});
 
-document.getElementById('hint-btn').onclick = () => {
-  const lesson = curriculum[currentLessonIdx];
-  const hintBox = document.getElementById('hint-text');
-  hintBox.classList.remove('hidden');
-  hintStep = Math.min(hintStep + 1, lesson.hints.length);
-  hintBox.innerHTML = lesson.hints.slice(0, hintStep).map((h, i) => `<div><strong>Hint ${i + 1}:</strong> ${h}</div>`).join('');
-  document.getElementById('hint-btn').textContent = hintStep < lesson.hints.length ? `💡 Next Hint (${hintStep}/${lesson.hints.length})` : '💡 All Hints Shown';
-};
+setEl('hint-btn', btn => {
+  btn.onclick = () => {
+    const lesson = curriculum[currentLessonIdx];
+    const hintBox = document.getElementById('hint-text');
+    if (!hintBox) return;
+    hintBox.classList.remove('hidden');
+    hintStep = Math.min(hintStep + 1, lesson.hints.length);
+    hintBox.innerHTML = lesson.hints.slice(0, hintStep).map((h, i) => `<div><strong>Hint ${i + 1}:</strong> ${h}</div>`).join('');
+    btn.textContent = hintStep < lesson.hints.length ? `💡 Next Hint (${hintStep}/${lesson.hints.length})` : '💡 All Hints Shown';
+  };
+});
 
-document.getElementById('prev-btn').onclick = () => currentLessonIdx > 0 && loadLesson(currentLessonIdx - 1);
-document.getElementById('next-btn').onclick = () => currentLessonIdx < curriculum.length - 1 && loadLesson(currentLessonIdx + 1);
-document.getElementById('curriculum-search').oninput = (e) => renderNav(e.target.value);
-document.getElementById('reset-code-btn').onclick = () => {
-  const l = curriculum[currentLessonIdx];
-  document.getElementById('code-editor').value = l.starterCode;
-  delete savedCodeMap[l.id];
-  saveStorage();
-  renderAsymptote(parseAsymptote(l.starterCode));
-};
-document.getElementById('load-preset-btn').onclick = () => {
-  const l = curriculum[currentLessonIdx];
-  if (l.presetCode) {
-    document.getElementById('code-editor').value = l.presetCode;
-    renderAsymptote(parseAsymptote(l.presetCode));
-  }
-};
-document.getElementById('toggle-grid').onchange = () => renderAsymptote(parseAsymptote(document.getElementById('code-editor').value));
+setEl('prev-btn', btn => { btn.onclick = () => currentLessonIdx > 0 && loadLesson(currentLessonIdx - 1); });
+setEl('next-btn', btn => { btn.onclick = () => currentLessonIdx < curriculum.length - 1 && loadLesson(currentLessonIdx + 1); });
+setEl('curriculum-search', inp => { inp.oninput = (e) => renderNav(e.target.value); });
 
-document.getElementById('templates-btn').onclick = () => { renderTemplatesList(); document.getElementById('templates-modal').classList.remove('hidden'); };
-document.getElementById('close-templates-modal').onclick = () => document.getElementById('templates-modal').classList.add('hidden');
+setEl('reset-code-btn', btn => {
+  btn.onclick = () => {
+    const l = curriculum[currentLessonIdx];
+    setEl('code-editor', ed => { ed.value = l.starterCode; });
+    delete savedCodeMap[l.id];
+    saveStorage();
+    renderAsymptote(parseAsymptote(l.starterCode));
+  };
+});
+
+setEl('load-preset-btn', btn => {
+  btn.onclick = () => {
+    const l = curriculum[currentLessonIdx];
+    if (l.presetCode) {
+      setEl('code-editor', ed => { ed.value = l.presetCode; });
+      renderAsymptote(parseAsymptote(l.presetCode));
+    }
+  };
+});
+
+setEl('toggle-grid', inp => {
+  inp.onchange = () => {
+    const ed = document.getElementById('code-editor');
+    renderAsymptote(parseAsymptote(ed ? ed.value : ''));
+  };
+});
+
+setEl('templates-btn', btn => { btn.onclick = () => { renderTemplatesList(); setEl('templates-modal', el => el.classList.remove('hidden')); }; });
+setEl('view-all-templates-btn', btn => { btn.onclick = () => { renderTemplatesList(); setEl('templates-modal', el => el.classList.remove('hidden')); }; });
+setEl('close-templates-modal', btn => { btn.onclick = () => setEl('templates-modal', el => el.classList.add('hidden')); });
+
 document.querySelectorAll('.quick-tpl-btn').forEach(btn => {
   btn.onclick = () => {
     const tpl = commonTemplates.find(t => t.id === btn.dataset.tpl);
     if (tpl) {
-      document.getElementById('code-editor').value = tpl.code;
+      setEl('code-editor', ed => { ed.value = tpl.code; });
       renderAsymptote(parseAsymptote(tpl.code));
     }
   };
 });
 
-document.getElementById('ai-tutor-btn').onclick = () => openAITutor('');
-document.getElementById('ai-explain-btn').onclick = () => openAITutor('Explain my current answer or any mistakes I made on this question.');
-document.getElementById('ai-debug-btn').onclick = () => openAITutor('Debug my Asymptote code and check for syntax or geometry errors.');
-document.getElementById('close-ai-modal').onclick = () => document.getElementById('ai-modal').classList.add('hidden');
+setEl('ai-tutor-btn', btn => { btn.onclick = () => openAITutor(''); });
+setEl('ai-explain-btn', btn => { btn.onclick = () => openAITutor('Explain my current answer or any mistakes I made on this question.'); });
+setEl('ai-debug-btn', btn => { btn.onclick = () => openAITutor('Debug my Asymptote code and check for syntax or geometry errors.'); });
+setEl('close-ai-modal', btn => { btn.onclick = () => setEl('ai-modal', el => el.classList.add('hidden')); });
+
 document.querySelectorAll('.ai-quick-prompt').forEach(btn => {
   btn.onclick = () => {
     const q = btn.textContent.trim();
@@ -889,77 +938,98 @@ document.querySelectorAll('.ai-quick-prompt').forEach(btn => {
     appendAIMessage('ai', generateAIResponse(q));
   };
 });
-document.getElementById('ai-chat-form').onsubmit = (e) => {
-  e.preventDefault();
-  const inp = document.getElementById('ai-chat-input');
-  const q = inp.value.trim();
-  if (!q) return;
-  inp.value = '';
-  appendAIMessage('user', q);
-  appendAIMessage('ai', generateAIResponse(q));
-};
 
-document.getElementById('account-btn').onclick = () => { setAuthMode('signin'); renderAccountList(); document.getElementById('account-modal').classList.remove('hidden'); };
-document.getElementById('mode-signin-btn').onclick = () => setAuthMode('signin');
-document.getElementById('mode-signup-btn').onclick = () => setAuthMode('signup');
-document.getElementById('switch-mode-link').onclick = () => setAuthMode(authMode === 'signin' ? 'signup' : 'signin');
-document.getElementById('close-account-modal').onclick = () => document.getElementById('account-modal').classList.add('hidden');
-document.querySelectorAll('.auth-tab-btn').forEach(b => b.onclick = () => {
-  document.querySelectorAll('.auth-tab-btn').forEach(x => x.className = 'auth-tab-btn py-1.5 rounded-lg text-slate-600');
-  b.className = 'auth-tab-btn py-1.5 rounded-lg bg-white text-slate-900 shadow-sm';
-  document.querySelectorAll('.auth-tab-panel').forEach(p => p.classList.add('hidden'));
-  document.getElementById(`auth-form-${b.dataset.authTab}`).classList.remove('hidden');
+setEl('ai-chat-form', form => {
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const inp = document.getElementById('ai-chat-input');
+    const q = inp ? inp.value.trim() : '';
+    if (!q) return;
+    inp.value = '';
+    appendAIMessage('user', q);
+    appendAIMessage('ai', generateAIResponse(q));
+  };
 });
-document.getElementById('auth-form-username').onsubmit = (e) => {
-  e.preventDefault();
-  const u = document.getElementById('input-username').value.trim(), p = document.getElementById('input-username-pass').value;
-  if (!u || p.length < 4) return showAccountError('Enter username and password (min 4 chars).');
-  const id = `user:${u.toLowerCase()}`;
-  if (authMode === 'signin') signInExistingAccount({ id, password: p });
-  else {
-    if (p !== document.getElementById('input-username-pass-confirm').value) return showAccountError('Passwords do not match.');
-    signUpNewAccount({ id, displayName: u, provider: 'Username', password: p, securityWord: document.getElementById('input-username-hint').value.trim() });
-  }
-};
-document.getElementById('auth-form-email').onsubmit = (e) => {
-  e.preventDefault();
-  const em = document.getElementById('input-email').value.trim().toLowerCase(), p = document.getElementById('input-email-pass').value;
-  if (!em.includes('@') || p.length < 4) return showAccountError('Enter email and password (min 4 chars).');
-  const id = `email:${em}`;
-  if (authMode === 'signin') signInExistingAccount({ id, password: p });
-  else {
-    if (p !== document.getElementById('input-email-pass-confirm').value) return showAccountError('Passwords do not match.');
-    signUpNewAccount({ id, displayName: em, provider: 'Email', password: p, securityWord: document.getElementById('input-email-hint').value.trim() });
-  }
-};
-document.getElementById('auth-form-phone').onsubmit = (e) => {
-  e.preventDefault();
-  const ph = `${document.getElementById('input-phone-code').value} ${document.getElementById('input-phone').value.replace(/[^\d]/g, '')}`, p = document.getElementById('input-phone-pass').value;
-  if (ph.length < 8 || p.length < 4) return showAccountError('Enter phone and password (min 4 chars).');
-  const id = `phone:${ph}`;
-  if (authMode === 'signin') signInExistingAccount({ id, password: p });
-  else {
-    if (p !== document.getElementById('input-phone-pass-confirm').value) return showAccountError('Passwords do not match.');
-    signUpNewAccount({ id, displayName: ph, provider: 'Phone', password: p, securityWord: document.getElementById('input-phone-hint').value.trim() });
-  }
-};
-document.querySelectorAll('.forgot-pass-trigger').forEach(b => b.onclick = () => {
-  const pr = b.dataset.provider;
-  const id = pr === 'username' ? `user:${document.getElementById('input-username').value.trim().toLowerCase()}` : pr === 'email' ? `email:${document.getElementById('input-email').value.trim().toLowerCase()}` : `phone:${document.getElementById('input-phone-code').value} ${document.getElementById('input-phone').value.replace(/[^\d]/g, '')}`;
-  if (!accountsStore[id]) return showAccountError('Enter your registered account first.');
-  pendingResetAccountId = id;
-  document.getElementById('forgot-account-label').textContent = `Resetting: ${accountsStore[id].displayName}`;
-  document.getElementById('forgot-security-group').classList.toggle('hidden', !accountsStore[id].securityWord);
-  document.getElementById('forgot-pass-drawer').classList.remove('hidden');
+
+setEl('account-btn', btn => { btn.onclick = () => { setAuthMode('signin'); renderAccountList(); setEl('account-modal', el => el.classList.remove('hidden')); }; });
+setEl('mode-signin-btn', btn => { btn.onclick = () => setAuthMode('signin'); });
+setEl('mode-signup-btn', btn => { btn.onclick = () => setAuthMode('signup'); });
+setEl('switch-mode-link', btn => { btn.onclick = () => setAuthMode(authMode === 'signin' ? 'signup' : 'signin'); });
+setEl('close-account-modal', btn => { btn.onclick = () => setEl('account-modal', el => el.classList.add('hidden')); });
+
+document.querySelectorAll('.auth-tab-btn').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.auth-tab-btn').forEach(x => { x.className = 'auth-tab-btn py-1.5 rounded-lg text-slate-600'; });
+    b.className = 'auth-tab-btn py-1.5 rounded-lg bg-white text-slate-900 shadow-sm';
+    document.querySelectorAll('.auth-tab-panel').forEach(p => p.classList.add('hidden'));
+    setEl(`auth-form-${b.dataset.authTab}`, p => p.classList.remove('hidden'));
+  };
 });
-document.getElementById('close-forgot-drawer').onclick = () => document.getElementById('forgot-pass-drawer').classList.add('hidden');
-document.getElementById('confirm-reset-pass-btn').onclick = () => {
-  const a = accountsStore[pendingResetAccountId], np = document.getElementById('forgot-new-pass').value;
-  if (!a || np.length < 4) return showAccountError('New password must be at least 4 chars.');
-  if (a.securityWord && document.getElementById('forgot-security-input').value.trim().toLowerCase() !== a.securityWord.toLowerCase()) return showAccountError('Security word does not match.');
-  a.password = np;
-  signInExistingAccount({ id: a.id, password: np });
-};
+
+setEl('auth-form-username', form => {
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const u = document.getElementById('input-username').value.trim(), p = document.getElementById('input-username-pass').value;
+    if (!u || p.length < 4) return showAccountError('Enter username and password (min 4 chars).');
+    const id = `user:${u.toLowerCase()}`;
+    if (authMode === 'signin') signInExistingAccount({ id, password: p });
+    else {
+      if (p !== document.getElementById('input-username-pass-confirm').value) return showAccountError('Passwords do not match.');
+      signUpNewAccount({ id, displayName: u, provider: 'Username', password: p, securityWord: document.getElementById('input-username-hint').value.trim() });
+    }
+  };
+});
+
+setEl('auth-form-email', form => {
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const em = document.getElementById('input-email').value.trim().toLowerCase(), p = document.getElementById('input-email-pass').value;
+    if (!em.includes('@') || p.length < 4) return showAccountError('Enter email and password (min 4 chars).');
+    const id = `email:${em}`;
+    if (authMode === 'signin') signInExistingAccount({ id, password: p });
+    else {
+      if (p !== document.getElementById('input-email-pass-confirm').value) return showAccountError('Passwords do not match.');
+      signUpNewAccount({ id, displayName: em, provider: 'Email', password: p, securityWord: document.getElementById('input-email-hint').value.trim() });
+    }
+  };
+});
+
+setEl('auth-form-phone', form => {
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const ph = `${document.getElementById('input-phone-code').value} ${document.getElementById('input-phone').value.replace(/[^\d]/g, '')}`, p = document.getElementById('input-phone-pass').value;
+    if (ph.length < 8 || p.length < 4) return showAccountError('Enter phone and password (min 4 chars).');
+    const id = `phone:${ph}`;
+    if (authMode === 'signin') signInExistingAccount({ id, password: p });
+    else {
+      if (p !== document.getElementById('input-phone-pass-confirm').value) return showAccountError('Passwords do not match.');
+      signUpNewAccount({ id, displayName: ph, provider: 'Phone', password: p, securityWord: document.getElementById('input-phone-hint').value.trim() });
+    }
+  };
+});
+
+document.querySelectorAll('.forgot-pass-trigger').forEach(b => {
+  b.onclick = () => {
+    const pr = b.dataset.provider;
+    const id = pr === 'username' ? `user:${document.getElementById('input-username').value.trim().toLowerCase()}` : pr === 'email' ? `email:${document.getElementById('input-email').value.trim().toLowerCase()}` : `phone:${document.getElementById('input-phone-code').value} ${document.getElementById('input-phone').value.replace(/[^\d]/g, '')}`;
+    if (!accountsStore[id]) return showAccountError('Enter your registered account first.');
+    pendingResetAccountId = id;
+    setEl('forgot-account-label', el => { el.textContent = `Resetting: ${accountsStore[id].displayName}`; });
+    setEl('forgot-security-group', el => el.classList.toggle('hidden', !accountsStore[id].securityWord));
+    setEl('forgot-pass-drawer', el => el.classList.remove('hidden'));
+  };
+});
+
+setEl('close-forgot-drawer', btn => { btn.onclick = () => setEl('forgot-pass-drawer', el => el.classList.add('hidden')); });
+setEl('confirm-reset-pass-btn', btn => {
+  btn.onclick = () => {
+    const a = accountsStore[pendingResetAccountId], np = document.getElementById('forgot-new-pass').value;
+    if (!a || np.length < 4) return showAccountError('New password must be at least 4 chars.');
+    if (a.securityWord && document.getElementById('forgot-security-input').value.trim().toLowerCase() !== a.securityWord.toLowerCase()) return showAccountError('Security word does not match.');
+    a.password = np;
+    signInExistingAccount({ id: a.id, password: np });
+  };
+});
 
 loadStorage();
 loadLesson(currentLessonIdx);
