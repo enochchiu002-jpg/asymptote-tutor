@@ -1,499 +1,915 @@
+# engine.js (100-Lesson Edition - File 4)
+
 const colorMap = {
   red: '#ef4444', blue: '#2563eb', green: '#16a34a', heavygreen: '#15803d',
   yellow: '#fef08a', lightblue: '#bfdbfe', lightred: '#fecaca', lightgreen: '#bbf7d0',
-  gray: '#64748b', grey: '#64748b', black: '#0f172a', white: '#ffffff', orange: '#f97316', purple: '#9333ea'
-};const dirMap = { N: [0, 1], S: [0, -1], E: [1, 0], W: [-1, 0], NE: [0.75, 0.75], NW: [-0.75, 0.75], SE: [0.75, -0.75], SW: [-0.75, -0.75] };
-function splitTopLevel(s, d) {
-  const res = [];
-  let dep = 0, q = false, cur = '';
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (c === '"' && s[i - 1] !== '\\') q = !q;
-    if (!q) { if (c === '(' || c === '[') dep++; else if (c === ')' || c === ']') dep--; }
-    if (c === d && dep === 0 && !q) { res.push(cur.trim()); cur = ''; } else cur += c;
+  gray: '#64748b', grey: '#64748b', lightgray: '#cbd5e1', black: '#0f172a',
+  white: '#ffffff', orange: '#f97316', purple: '#9333ea'
+};
+const dirMap = {
+  N: [0, 1], S: [0, -1], E: [1, 0], W: [-1, 0],
+  NE: [0.75, 0.75], NW: [-0.75, 0.75], SE: [0.75, -0.75], SW: [-0.75, -0.75]
+};
+const commonTemplates = [
+  {
+    id: 'coord-plane',
+    name: 'Coordinate Plane & Grid Axes',
+    desc: 'Standard x-y coordinate axes with arrows and labels for algebra/geometry.',
+    code: 'size(180);\ndraw((-5,0)--(5,0), Arrow);\ndraw((0,-5)--(0,5), Arrow);\nlabel("$x$", (5,0), E);\nlabel("$y$", (0,5), N);\ndot("$O$", (0,0), SW);\n'
+  },
+  {
+    id: 'func-graph',
+    name: 'Function Graph (import graph;)',
+    desc: 'Plots y = 0.5x² - 2 with labeled axes.',
+    code: 'size(180);\nimport graph;\nreal f(real x) { return 0.5*x^2 - 2; }\ndraw(graph(f, -3.5, 3.5), blue + linewidth(1.3));\nxaxis("$x$");\nyaxis("$y$");\n'
+  },
+  {
+    id: 'triangle-centers',
+    name: 'Triangle Circumcircle & Incircle (import geometry;)',
+    desc: 'Shaded triangle with circumcircle, incircle, and labeled vertices.',
+    code: 'size(180);\nimport geometry;\npair A=(-4,0), B=(4,0), C=(1,4);\nfilldraw(A--B--C--cycle, lightblue, blue);\ndraw(circumcircle(A,B,C), heavygreen + dashed);\ndraw(incircle(A,B,C), red);\ndot("$A$", A, SW); dot("$B$", B, SE); dot("$C$", C, N);\n'
+  },
+  {
+    id: 'right-triangle-mark',
+    name: 'Right Triangle with Box Mark (import olympiad;)',
+    desc: '3-4-5 right triangle with rightanglemark and side labels.',
+    code: 'size(160);\nimport olympiad;\npair A=(0,0), B=(4,0), C=(0,3);\ndraw(A--B--C--cycle, linewidth(1.2));\ndraw(rightanglemark(B, A, C, 8), red);\ndot("$A$", A, SW); dot("$B$", B, SE); dot("$C$", C, NW);\n'
+  },
+  {
+    id: 'number-line',
+    name: 'Number Line (-4 to 4)',
+    desc: 'Horizontal number line with tick marks and highlighted points.',
+    code: 'size(200);\ndraw((-4.5,0)--(4.5,0), Arrows);\ndraw((-2,-0.2)--(-2,0.2)); label("$-2$", (-2,-0.2), S);\ndraw((0,-0.2)--(0,0.2)); label("$0$", (0,-0.2), S);\ndraw((3,-0.2)--(3,0.2)); label("$3$", (3,-0.2), S);\ndot((3,0), red);\n'
+  },
+  {
+    id: 'cube-3d',
+    name: '3D Unit Cube (import three;)',
+    desc: 'Isometric 3D cube with dashed hidden edges and space diagonal.',
+    code: 'size(160);\nimport three;\ndraw(unitcube);\ndraw((0,0,0)--(1,1,1), red + dashed);\n'
   }
-  if (cur.trim()) res.push(cur.trim());
-  return res;
+];
+function splitTopLevel(str, delimiter) {
+  const parts = [];
+  let depth = 0, inStr = false, current = '';
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === '"' && str[i - 1] !== '\\') inStr = !inStr;
+    if (!inStr) {
+      if (ch === '(' || ch === '[') depth++;
+      else if (ch === ')' || ch === ']') depth--;
+    }
+    if (ch === delimiter && depth === 0 && !inStr) {
+      parts.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
 }
 function project3D(x, y, z) {
-  return { x: (y - x) * 0.866, y: z - (x + y) * 0.5 };
+  return { x: y - 0.55 * x, y: z - 0.35 * x };
 }
 function parseAsymptote(code) {
-  const st = { is3D: false, vars: {}, paths: [], circles: [], arcs: [], dots: [], labels: [], errors: [] };
-  const clean = code.replace(/\/\/.*$/gm, '').trim();
-  if (!cleanedCheck(clean, st)) return st;
+  const state = { size: 150, is3D: false, vars: {}, funcs: {}, paths: [], circles: [], arcs: [], dots: [], labels: [], errors: [], imports: [] };
+  const cleaned = code.replace(/\/\/.*$/gm, '').trim();
+  if (!cleaned) {
+    state.errors.push('Editor is empty! Write Asymptote statements ending with semicolons (;).');
+    return state;
+  }
 
-  for (const l of code.split('\n').map(x => x.replace(/\/\/.*$/, '').trim()).filter(Boolean)) {
-    if (!l.endsWith(';') && !l.endsWith('{') && !l.endsWith('}')) {
-      st.errors.push(`Syntax Error: Missing semicolon <code>;</code> at the end of: <code>${escapeHtml(l)}</code>`);
-      return st;
+  const rawLines = code.split('\n').map(l => l.replace(/\/\/.*$/, '').trim()).filter(Boolean);
+  for (let line of rawLines) {
+    if (!line.endsWith(';') && !line.endsWith('{') && !line.endsWith('}') && !line.startsWith('real ') && !line.startsWith('for')) {
+      state.errors.push(`Syntax Error: Missing semicolon <code>;</code> at the end of: <code>${escapeHtml(line)}</code>`);
+      return state;
     }
   }
 
-  const evalNum = (e) => {
-    let s = e.trim();
-    for (const [k, v] of Object.entries(st.vars)) {
+  function evalNum(expr) {
+    let s = expr.trim().replace(/\^/g, '**').replace(/\bpi\b/g, `(${Math.PI})`);
+    for (const [k, v] of Object.entries(state.vars)) {
       if (v.type === 'real') s = s.replace(new RegExp(`\\b${k}\\b`, 'g'), `(${v.val})`);
     }
-    if (/^[0-9+\-*/().\s]+$/.test(s)) {
-      try { return Function('"use strict"; return (' + s + ')')(); } catch { return NaN; }
+    if (/^[0-9+\-*/().\sMathsincoqrtabp]+$/.test(s)) {
+      try {
+        const fn = Function('sin', 'cos', 'tan', 'sqrt', 'abs', `"use strict"; return (${s});`);
+        return fn(Math.sin, Math.cos, Math.tan, Math.sqrt, Math.abs);
+      } catch (e) { return NaN; }
     }
     return NaN;
-  };
+  }
 
-  const evalPoint = (e) => {
-    const s = e.trim();
-    if (st.vars[s]) {
-      if (st.vars[s].type === 'pair') return { ...st.vars[s].val };
-      if (st.vars[s].type === 'triple') return project3D(st.vars[s].val.x, st.vars[s].val.y, st.vars[s].val.z);
+  function evalPair(expr) {
+    let s = expr.trim();
+    if (state.vars[s]) {
+      if (state.vars[s].type === 'pair') return { ...state.vars[s].val };
+      if (state.vars[s].type === 'triple') return project3D(state.vars[s].val.x, state.vars[s].val.y, state.vars[s].val.z);
     }
-    const mid = s.match(/^\(\s*([A-Za-z_]\w*)\s*\+\s*([A-Za-z_]\w*)\s*\)\s*\/\s*([0-9.]+)$/);
-    if (mid && st.vars[mid[1]] && st.vars[mid[2]]) {
-      const p1 = evalPoint(mid[1]), p2 = evalPoint(mid[2]), d = parseFloat(mid[3]);
-      if (p1 && p2) return { x: (p1.x + p2.x) / d, y: (p1.y + p2.y) / d };
+    const dirMatch = s.match(/^([0-9.*+\-/()\s]+)?\s*dir\(\s*([^)]+)\s*\)$/);
+    if (dirMatch) {
+      const r = dirMatch[1] ? evalNum(dirMatch[1].replace(/\*\s*$/, '')) : 1;
+      const deg = evalNum(dirMatch[2]);
+      if (!isNaN(r) && !isNaN(deg)) {
+        const rad = deg * Math.PI / 180;
+        return { x: r * Math.cos(rad), y: r * Math.sin(rad) };
+      }
     }
-    if (s.startsWith('intersectionpoint(') && s.endsWith(')')) {
-      const args = splitTopLevel(s.slice(18, -1), ',');
-      if (args.length === 2) {
-        const seg1 = args[0].split('--').map(n => evalPoint(n.trim()));
-        const seg2 = args[1].split('--').map(n => evalPoint(n.trim()));
-        if (seg1.length === 2 && seg2.length === 2 && seg1[0] && seg1[1] && seg2[0] && seg2[1]) {
-          const x1 = seg1[0].x, y1 = seg1[0].y, x2 = seg1[1].x, y2 = seg1[1].y;
-          const x3 = seg2[0].x, y3 = seg2[0].y, x4 = seg2[1].x, y4 = seg2[1].y;
-          const den = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
-          if (Math.abs(den) > 1e-9) {
-            const px = ((x1 * y2 - y1 * x2) * (x3 - x4) - (x1 - x2) * (x3 * y4 - y3 * x4)) / den;
-            const py = ((x1 * y2 - y1 * x2) * (y3 - y4) - (y1 - y2) * (x3 * y4 - y3 * x4)) / den;
-            return { x: px, y: py };
-          }
+    const interMatch = s.match(/^intersectionpoint\(\s*(.+)\s*,\s*(.+)\s*\)$/);
+    if (interMatch) {
+      const p1 = interMatch[1].split('--').map(n => evalPair(n.trim()));
+      const p2 = interMatch[2].split('--').map(n => evalPair(n.trim()));
+      if (p1.length === 2 && p2.length === 2 && p1[0] && p1[1] && p2[0] && p2[1]) {
+        const x1 = p1[0].x, y1 = p1[0].y, x2 = p1[1].x, y2 = p1[1].y;
+        const x3 = p2[0].x, y3 = p2[0].y, x4 = p2[1].x, y4 = p2[1].y;
+        const denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
+        if (Math.abs(denom) > 1e-9) {
+          const t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denom;
+          return { x: x1 + t * (x2 - x1), y: y1 + t * (y2 - y1) };
         }
       }
-      return null;
+    }
+    const midMatch = s.match(/^\(\s*([A-Za-z_]\w*)\s*\+\s*([A-Za-z_]\w*)\s*\)\s*\/\s*([0-9.]+)$/);
+    if (midMatch && state.vars[midMatch[1]] && state.vars[midMatch[2]]) {
+      const p1 = state.vars[midMatch[1]].val, p2 = state.vars[midMatch[2]].val, d = parseFloat(midMatch[3]);
+      return { x: (p1.x + p2.x) / d, y: (p1.y + p2.y) / d };
     }
     if (s.startsWith('(') && s.endsWith(')')) {
-      const c = splitTopLevel(s.slice(1, -1), ',');
-      if (c.length === 2) {
-        const x = evalNum(c[0]), y = evalNum(c[1]);
+      const coords = splitTopLevel(s.slice(1, -1), ',');
+      if (coords.length === 2) {
+        const x = evalNum(coords[0]), y = evalNum(coords[1]);
         if (!isNaN(x) && !isNaN(y)) return { x, y };
-      } else if (c.length === 3) {
-        const x = evalNum(c[0]), y = evalNum(c[1]), z = evalNum(c[2]);
-        if (!isNaN(x) && !isNaN(y) && !isNaN(z)) { st.is3D = true; return project3D(x, y, z); }
+      } else if (coords.length === 3) {
+        const x = evalNum(coords[0]), y = evalNum(coords[1]), z = evalNum(coords[2]);
+        if (!isNaN(x) && !isNaN(y) && !isNaN(z)) return project3D(x, y, z);
       }
     }
     return null;
-  };
+  }
 
-  const parsePen = (p) => {
-    const r = { strokeColor: '#0f172a', dashed: false, dotted: false, lineWidth: 1.6 };
-    if (!p) return r;
-    for (const tok of p.split('+').map(x => x.trim())) {
-      if (colorMap[tok]) r.strokeColor = colorMap[tok];
-      else if (tok === 'dashed') r.dashed = true;
-      else if (tok === 'dotted') r.dotted = true;
+  function parsePen(penStr) {
+    const res = { strokeColor: '#0f172a', fillColor: null, dashed: false, dotted: false, lineWidth: 1.5, arrow: false };
+    if (!penStr) return res;
+    for (const tok of penStr.split('+').map(t => t.trim())) {
+      if (colorMap[tok]) res.strokeColor = colorMap[tok];
+      else if (tok === 'dashed') res.dashed = true;
+      else if (tok === 'dotted') res.dotted = true;
+      else if (tok === 'Arrow' || tok === 'Arrows') res.arrow = true;
       else if (tok.startsWith('linewidth(')) {
         const w = parseFloat(tok.slice(10, -1));
-        if (!isNaN(w)) r.lineWidth = Math.max(0.8, Math.min(6, w * 1.4));
+        if (!isNaN(w)) res.lineWidth = Math.max(0.8, Math.min(6, w * 1.4));
       }
     }
-    return r;
-  };
+    return res;
+  }
 
-  const getTriangleCircles = (A, B, C) => {
-    const d = 2 * (A.x * (B.y - C.y) + B.x * (C.y - A.y) + C.x * (A.y - B.y));
-    if (Math.abs(d) < 1e-9) return null;
-    const ux = ((A.x * A.x + A.y * A.y) * (B.y - C.y) + (B.x * B.x + B.y * B.y) * (C.y - A.y) + (C.x * C.x + C.y * C.y) * (A.y - B.y)) / d;
-    const uy = ((A.x * A.x + A.y * A.y) * (C.x - B.x) + (B.x * B.x + B.y * B.y) * (A.x - C.x) + (C.x * C.x + C.y * C.y) * (B.x - A.x)) / d;
-    const R = Math.hypot(A.x - ux, A.y - uy);
-    const a = Math.hypot(B.x - C.x, B.y - C.y), b = Math.hypot(A.x - C.x, A.y - C.y), c = Math.hypot(A.x - B.x, A.y - B.y);
-    const s = (a + b + c) / 2;
-    const ix = (a * A.x + b * B.x + c * C.x) / (a + b + c);
-    const iy = (a * A.y + b * B.y + c * C.y) / (a + b + c);
-    const ir = Math.sqrt(Math.max(0, (s - a) * (s - b) * (s - c) / s));
-    return { circum: { cx: ux, cy: uy, r: R }, incirc: { cx: ix, cy: iy, r: ir } };
-  };
+  const funcRegex = /real\s+([A-Za-z_]\w*)\s*\(\s*real\s+([A-Za-z_]\w*)\s*\)\s*\{\s*return\s+([^;]+);\s*\}/g;
+  let cleanedNoFuncs = cleaned.replace(funcRegex, (_, fname, argName, body) => {
+    state.funcs[fname] = { argName, body };
+    return '';
+  });
 
-  for (const stmt of splitTopLevel(clean, ';')) {
-    if (stmt.startsWith('size(') || stmt.startsWith('unitsize(') || stmt.startsWith('import ') || stmt.startsWith('currentprojection')) {
-      if (stmt.includes('three')) st.is3D = true;
+  const statements = splitTopLevel(cleanedNoFuncs, ';');
+  for (const stmt of statements) {
+    if (!stmt) continue;
+    if (stmt.startsWith('import ')) {
+      const mod = stmt.slice(7).trim();
+      state.imports.push(mod);
+      if (mod === 'three') state.is3D = true;
       continue;
     }
-    if (stmt.startsWith('real ')) {
-      for (const d of splitTopLevel(stmt.slice(5), ',')) {
-        const eq = d.indexOf('=');
-        if (eq !== -1) { const k = d.slice(0, eq).trim(), val = evalNum(d.slice(eq + 1)); if (!isNaN(val)) st.vars[k] = { type: 'real', val }; }
-      }
+    if (stmt.startsWith('size(') || stmt.startsWith('unitsize(')) {
+      const val = parseFloat(stmt.slice(stmt.indexOf('(') + 1, -1));
+      if (!isNaN(val)) state.size = val;
       continue;
     }
     if (stmt.startsWith('pair ')) {
       for (const d of splitTopLevel(stmt.slice(5), ',')) {
-        const eq = d.indexOf('=');
-        if (eq === -1) { st.errors.push(`Invalid pair declaration: <code>${escapeHtml(d)}</code>`); return st; }
-        const k = d.slice(0, eq).trim(), pt = evalPoint(d.slice(eq + 1));
-        if (!pt) { st.errors.push(`Could not evaluate point: <code>${escapeHtml(d)}</code>`); return st; }
-        st.vars[k] = { type: 'pair', val: pt };
+        const eqIdx = d.indexOf('=');
+        if (eqIdx === -1) { state.errors.push(`Invalid pair declaration: <code>${escapeHtml(d)}</code>`); return state; }
+        const name = d.slice(0, eqIdx).trim(), pt = evalPair(d.slice(eqIdx + 1).trim());
+        if (!pt) { state.errors.push(`Could not evaluate pair <code>${escapeHtml(name)}</code>`); return state; }
+        state.vars[name] = { type: 'pair', val: pt };
       }
       continue;
     }
     if (stmt.startsWith('triple ')) {
-      st.is3D = true;
       for (const d of splitTopLevel(stmt.slice(7), ',')) {
-        const eq = d.indexOf('=');
-        if (eq === -1) { st.errors.push(`Invalid triple declaration: <code>${escapeHtml(d)}</code>`); return st; }
-        const k = d.slice(0, eq).trim(), raw = d.slice(eq + 1).trim();
-        if (raw.startsWith('(') && raw.endsWith(')')) {
-          const c = splitTopLevel(raw.slice(1, -1), ',');
-          if (c.length === 3) {
-            const x = evalNum(c[0]), y = evalNum(c[1]), z = evalNum(c[2]);
-            if (!isNaN(x) && !isNaN(y) && !isNaN(z)) { st.vars[k] = { type: 'triple', val: { x, y, z } }; continue; }
+        const eqIdx = d.indexOf('=');
+        if (eqIdx !== -1) {
+          const name = d.slice(0, eqIdx).trim(), raw = d.slice(eqIdx + 1).trim();
+          const coords = splitTopLevel(raw.slice(1, -1), ',');
+          if (coords.length === 3) {
+            state.vars[name] = { type: 'triple', val: { x: evalNum(coords[0]), y: evalNum(coords[1]), z: evalNum(coords[2]) } };
           }
         }
-        st.errors.push(`Invalid 3D coordinates: <code>${escapeHtml(d)}</code>`); return st;
+      }
+      continue;
+    }
+    if (stmt.startsWith('real ')) {
+      for (const d of splitTopLevel(stmt.slice(5), ',')) {
+        const eqIdx = d.indexOf('=');
+        if (eqIdx !== -1) {
+          const num = evalNum(d.slice(eqIdx + 1));
+          if (!isNaN(num)) state.vars[d.slice(0, eqIdx).trim()] = { type: 'real', val: num };
+        }
+      }
+      continue;
+    }
+    if (stmt.startsWith('xaxis(') || stmt.startsWith('yaxis(')) {
+      const isX = stmt.startsWith('xaxis(');
+      const args = splitTopLevel(stmt.slice(6, -1), ',');
+      state.paths.push({ points: isX ? [{ x: -4.5, y: 0 }, { x: 4.5, y: 0 }] : [{ x: 0, y: -4.5 }, { x: 0, y: 4.5 }], closed: false, strokeColor: '#475569', lineWidth: 1.2, arrow: true });
+      if (args[0] && args[0].startsWith('"')) {
+        state.labels.push({ text: args[0].replace(/^"|"$/g, '').replace(/\$/g, ''), x: isX ? 4.5 : 0, y: isX ? 0 : 4.5, dir: isX ? [0.8, 0] : [0, 0.8] });
       }
       continue;
     }
     if (stmt.startsWith('draw(') || stmt.startsWith('filldraw(') || stmt.startsWith('fill(')) {
-      const fn = stmt.slice(0, stmt.indexOf('('));
+      const fnName = stmt.slice(0, stmt.indexOf('('));
       const args = splitTopLevel(stmt.slice(stmt.indexOf('(') + 1, -1), ',');
-      const g = args[0];
-      const p1 = parsePen(args[1]), p2 = parsePen(args[2]);
+      const geom = args[0];
+      const pen1 = parsePen(args[1]), pen2 = parsePen(args[2]);
 
-      if (g === 'unitcube') {
-        st.is3D = true;
-        const O = project3D(0,0,0), X = project3D(1,0,0), Y = project3D(0,1,0), Z = project3D(0,0,1);
-        const XY = project3D(1,1,0), XZ = project3D(1,0,1), YZ = project3D(0,1,1), XYZ = project3D(1,1,1);
-        [[O,X,true],[O,Y,true],[O,Z,true],[Z,XZ,false],[XZ,XYZ,false],[XYZ,YZ,false],[YZ,Z,false],[X,XY,false],[XY,Y,false],[X,XZ,false],[Y,YZ,false],[XY,XYZ,false]].forEach(([a,b,dash]) => {
-          st.paths.push({ points: [a,b], closed: false, strokeColor: p1.strokeColor, fillColor: null, dashed: dash, lineWidth: p1.lineWidth });
+      if (geom === 'unitcube') {
+        const pts = [[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]].map(c => project3D(c[0], c[1], c[2]));
+        [[1,2],[2,3],[5,6],[6,7],[7,8],[8,5],[2,6],[3,7],[4,8]].forEach(([a,b]) => state.paths.push({ points: [pts[a-1], pts[b-1]], closed: false, strokeColor: pen1.strokeColor, lineWidth: 1.4 }));
+        [[1,4],[1,5]].forEach(([a,b]) => state.paths.push({ points: [pts[a-1], pts[b-1]], closed: false, strokeColor: pen1.strokeColor, dashed: true, lineWidth: 1.2 }));
+        continue;
+      }
+
+      if (geom.startsWith('graph(') && geom.endsWith(')')) {
+        const gArgs = splitTopLevel(geom.slice(6, -1), ',');
+        const fnObj = state.funcs[gArgs[0]];
+        const xMin = evalNum(gArgs[1]), xMax = evalNum(gArgs[2]);
+        if (fnObj && !isNaN(xMin) && !isNaN(xMax)) {
+          const pts = [];
+          for (let k = 0; k <= 50; k++) {
+            const xv = xMin + (xMax - xMin) * (k / 50);
+            const expr = fnObj.body.replace(new RegExp(`\\b${fnObj.argName}\\b`, 'g'), `(${xv})`).replace(/\^/g, '**');
+            try {
+              const yv = Function('sin', 'cos', 'tan', 'sqrt', 'abs', `"use strict"; return (${expr});`)(Math.sin, Math.cos, Math.tan, Math.sqrt, Math.abs);
+              if (!isNaN(yv) && isFinite(yv)) pts.push({ x: xv, y: yv });
+            } catch (e) {}
+          }
+          state.paths.push({ points: pts, closed: false, strokeColor: pen1.strokeColor, lineWidth: pen1.lineWidth });
+        }
+        continue;
+      }
+
+      if (geom.startsWith('rightanglemark(') || geom.startsWith('anglemark(')) {
+        const isRight = geom.startsWith('rightanglemark(');
+        const mArgs = splitTopLevel(geom.slice(geom.indexOf('(') + 1, -1), ',');
+        const A = evalPair(mArgs[0]), B = evalPair(mArgs[1]), C = evalPair(mArgs[2]);
+        if (A && B && C) {
+          const u1 = Math.atan2(A.y - B.y, A.x - B.x), u2 = Math.atan2(C.y - B.y, C.x - B.x);
+          const r = 0.45;
+          if (isRight) {
+            const p1 = { x: B.x + r * Math.cos(u1), y: B.y + r * Math.sin(u1) };
+            const p3 = { x: B.x + r * Math.cos(u2), y: B.y + r * Math.sin(u2) };
+            const p2 = { x: p1.x + r * Math.cos(u2), y: p1.y + r * Math.sin(u2) };
+            state.paths.push({ points: [p1, p2, p3], closed: false, strokeColor: pen1.strokeColor, lineWidth: 1.2 });
+          } else {
+            state.arcs.push({ cx: B.x, cy: B.y, r, a1: u1 * 180 / Math.PI, a2: u2 * 180 / Math.PI, strokeColor: pen1.strokeColor, lineWidth: 1.2 });
+          }
+        }
+        continue;
+      }
+
+      if ((geom.startsWith('circumcircle(') || geom.startsWith('incircle(')) && geom.endsWith(')')) {
+        const isCircum = geom.startsWith('circumcircle(');
+        const tArgs = splitTopLevel(geom.slice(geom.indexOf('(') + 1, -1), ',');
+        const A = evalPair(tArgs[0]), B = evalPair(tArgs[1]), C = evalPair(tArgs[2]);
+        if (A && B && C) {
+          if (isCircum) {
+            const D = 2 * (A.x * (B.y - C.y) + B.x * (C.y - A.y) + C.x * (A.y - B.y));
+            if (Math.abs(D) > 1e-6) {
+              const ux = ((A.x*A.x + A.y*A.y)*(B.y - C.y) + (B.x*B.x + B.y*B.y)*(C.y - A.y) + (C.x*C.x + C.y*C.y)*(A.y - B.y)) / D;
+              const uy = ((A.x*A.x + A.y*A.y)*(C.x - B.x) + (B.x*B.x + B.y*B.y)*(A.x - C.x) + (C.x*C.x + C.y*C.y)*(B.x - A.x)) / D;
+              state.circles.push({ cx: ux, cy: uy, r: Math.hypot(A.x - ux, A.y - uy), strokeColor: pen1.strokeColor, dashed: pen1.dashed, lineWidth: pen1.lineWidth });
+            }
+          } else {
+            const a = Math.hypot(B.x - C.x, B.y - C.y), b = Math.hypot(A.x - C.x, A.y - C.y), c = Math.hypot(A.x - B.x, A.y - B.y);
+            const perim = a + b + c, s = perim / 2;
+            const ix = (a*A.x + b*B.x + c*C.x) / perim, iy = (a*A.y + b*B.y + c*C.y) / perim;
+            const ir = Math.sqrt(Math.max(0, (s - a)*(s - b)*(s - c) / s));
+            state.circles.push({ cx: ix, cy: iy, r: ir, strokeColor: pen1.strokeColor, dashed: pen1.dashed, lineWidth: pen1.lineWidth });
+          }
+        }
+        continue;
+      }
+
+      if (geom.startsWith('circle(') && geom.endsWith(')')) {
+        const cArgs = splitTopLevel(geom.slice(7, -1), ',');
+        const center = evalPair(cArgs[0]), r = evalNum(cArgs[1]);
+        if (!center || isNaN(r)) { state.errors.push(`Invalid circle arguments: <code>${escapeHtml(geom)}</code>`); return state; }
+        state.circles.push({
+          cx: center.x, cy: center.y, r,
+          strokeColor: fnName === 'fill' ? null : (fnName === 'filldraw' ? pen2.strokeColor : pen1.strokeColor),
+          fillColor: (fnName === 'fill' || fnName === 'filldraw') ? pen1.strokeColor : null,
+          dashed: pen1.dashed || pen2.dashed, dotted: pen1.dotted || pen2.dotted, lineWidth: pen1.lineWidth
         });
         continue;
       }
-      if (g.startsWith('circle(') && g.endsWith(')')) {
-        const ca = splitTopLevel(g.slice(7, -1), ','), cen = evalPoint(ca[0] || ''), rad = evalNum(ca[1] || '');
-        if (!cen || isNaN(rad)) { st.errors.push(`Invalid circle arguments: <code>${escapeHtml(g)}</code>`); return st; }
-        st.circles.push({ cx: cen.x, cy: cen.y, r: rad, strokeColor: fn === 'filldraw' ? p2.strokeColor : p1.strokeColor, fillColor: (fn === 'fill' || fn === 'filldraw') ? p1.strokeColor : null, dashed: p1.dashed, dotted: p1.dotted, lineWidth: p1.lineWidth });
+
+      if (geom.startsWith('arc(') && geom.endsWith(')')) {
+        const aArgs = splitTopLevel(geom.slice(4, -1), ',');
+        const center = evalPair(aArgs[0]), r = evalNum(aArgs[1]), a1 = evalNum(aArgs[2]), a2 = evalNum(aArgs[3]);
+        if (center && !isNaN(r) && !isNaN(a1) && !isNaN(a2)) {
+          state.arcs.push({ cx: center.x, cy: center.y, r, a1, a2, strokeColor: pen1.strokeColor, dashed: pen1.dashed, lineWidth: pen1.lineWidth });
+        }
         continue;
       }
-      if (g.startsWith('arc(') && g.endsWith(')')) {
-        const aa = splitTopLevel(g.slice(4, -1), ',');
-        if (aa.length !== 4) { st.errors.push('<code>arc(center, r, angle1, angle2)</code> requires 4 arguments.'); return st; }
-        const cen = evalPoint(aa[0]), rad = evalNum(aa[1]), a1 = evalNum(aa[2]), a2 = evalNum(aa[3]);
-        if (!cen || isNaN(rad) || isNaN(a1) || isNaN(a2)) { st.errors.push(`Invalid arc arguments: <code>${escapeHtml(g)}</code>`); return st; }
-        st.arcs.push({ cx: cen.x, cy: cen.y, r: rad, a1, a2, strokeColor: p1.strokeColor, dashed: p1.dashed, dotted: p1.dotted, lineWidth: p1.lineWidth });
-        continue;
-      }
-      if ((g.startsWith('circumcircle(') || g.startsWith('incircle(')) && g.endsWith(')')) {
-        const isCircum = g.startsWith('circumcircle(');
-        const ta = splitTopLevel(g.slice(isCircum ? 13 : 9, -1), ',');
-        const A = evalPoint(ta[0] || ''), B = evalPoint(ta[1] || ''), C = evalPoint(ta[2] || '');
-        if (!A || !B || !C) { st.errors.push(`Invalid triangle vertices in <code>${escapeHtml(g)}</code>`); return st; }
-        const res = getTriangleCircles(A, B, C);
-        if (!res) { st.errors.push('Triangle vertices cannot be collinear.'); return st; }
-        const circ = isCircum ? res.circum : res.incirc;
-        st.circles.push({ ...circ, strokeColor: p1.strokeColor, fillColor: null, dashed: p1.dashed, dotted: p1.dotted, lineWidth: p1.lineWidth });
-        continue;
-      }
-      const nodes = g.split(/--|\.\./).map(x => x.trim());
+
+      const rawNodes = geom.split(/--|\.\./).map(n => n.trim());
       let closed = false;
-      if (nodes.at(-1) === 'cycle') { closed = true; nodes.pop(); }
+      if (rawNodes[rawNodes.length - 1] === 'cycle') { closed = true; rawNodes.pop(); }
       const pts = [];
-      for (const n of nodes) {
-        const pt = evalPoint(n);
-        if (!pt) { st.errors.push(`Unknown point or syntax in path: <code>${escapeHtml(n)}</code>`); return st; }
+      for (const node of rawNodes) {
+        if (node.startsWith('arc(') && node.endsWith(')')) {
+          const aArgs = splitTopLevel(node.slice(4, -1), ',');
+          const c = evalPair(aArgs[0]), r = evalNum(aArgs[1]), a1 = evalNum(aArgs[2]), a2 = evalNum(aArgs[3]);
+          if (c && !isNaN(r)) {
+            for (let k = 0; k <= 24; k++) {
+              const rad = (a1 + (a2 - a1) * (k / 24)) * Math.PI / 180;
+              pts.push({ x: c.x + r * Math.cos(rad), y: c.y + r * Math.sin(rad) });
+            }
+          }
+          continue;
+        }
+        const pt = evalPair(node);
+        if (!pt) { state.errors.push(`Unknown point or syntax in path: <code>${escapeHtml(node)}</code>`); return state; }
         pts.push(pt);
       }
-      st.paths.push({ points: pts, closed, strokeColor: fn === 'fill' ? null : (fn === 'filldraw' ? p2.strokeColor : p1.strokeColor), fillColor: (fn === 'fill' || fn === 'filldraw') ? p1.strokeColor : null, dashed: p1.dashed || p2.dashed, dotted: p1.dotted || p2.dotted, lineWidth: p1.lineWidth });
+      state.paths.push({
+        points: pts, closed,
+        strokeColor: fnName === 'fill' ? null : (fnName === 'filldraw' ? pen2.strokeColor : pen1.strokeColor),
+        fillColor: (fnName === 'fill' || fnName === 'filldraw') ? pen1.strokeColor : null,
+        dashed: pen1.dashed || pen2.dashed, dotted: pen1.dotted || pen2.dotted, lineWidth: pen1.lineWidth, arrow: pen1.arrow
+      });
       continue;
     }
     if (stmt.startsWith('dot(') || stmt.startsWith('label(')) {
       const isDot = stmt.startsWith('dot(');
       const args = splitTopLevel(stmt.slice(stmt.indexOf('(') + 1, -1), ',');
       if (args[0].startsWith('"')) {
-        const pt = evalPoint(args[1] || '');
-        if (!pt) { st.errors.push(`Invalid point in ${isDot ? 'dot' : 'label'}: <code>${escapeHtml(args[1] || '')}</code>`); return st; }
-        if (isDot) st.dots.push(pt);
-        st.labels.push({ text: args[0].replace(/^"|"$/g, '').replace(/\$/g, ''), x: pt.x, y: pt.y, dir: dirMap[args[2]?.trim()] || [0.5, 0.5] });
+        const text = args[0].replace(/^"|"$/g, '').replace(/\$/g, '');
+        const pt = evalPair(args[1]);
+        if (!pt) { state.errors.push(`Invalid point in ${isDot ? 'dot' : 'label'}`); return state; }
+        const dir = args[2] && dirMap[args[2].trim()] ? dirMap[args[2].trim()] : [0.5, 0.5];
+        if (isDot) state.dots.push(pt);
+        state.labels.push({ text, x: pt.x, y: pt.y, dir });
       } else {
-        const pt = evalPoint(args[0]);
-        if (!pt) { st.errors.push(`Invalid point in dot(): <code>${escapeHtml(args[0])}</code>`); return st; }
-        st.dots.push(pt);
+        const pt = evalPair(args[0]);
+        if (pt) state.dots.push(pt);
       }
       continue;
     }
-    st.errors.push(`Unrecognized statement: <code>${escapeHtml(stmt)}</code>`);
-    return st;
   }
-  return st;
+  return state;
 }
-function cleanedCheck(clean, st) {
-  if (!clean) { st.errors.push('Editor is empty! Write Asymptote statements ending with semicolons (;).'); return false; }
-  return true;
-}
-function renderAsymptote(p) {
-  const c = document.getElementById('asy-canvas'), w = document.getElementById('canvas-wrapper');
-  const sz = Math.min(w.clientWidth - 24, 300);
-  c.width = sz; c.height = sz;
-  const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, sz, sz);
+function renderAsymptote(parsed) {
+  const canvas = document.getElementById('asy-canvas');
+  const wrapper = document.getElementById('canvas-wrapper');
+  const showGrid = document.getElementById('toggle-grid').checked;
+  const sizePx = Math.min(wrapper.clientWidth - 24, 300);
+  canvas.width = sizePx;
+  canvas.height = sizePx;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, sizePx, sizePx);
 
-  let maxE = p.is3D ? 1.8 : 6;
-  p.circles.forEach(x => maxE = Math.max(maxE, Math.abs(x.cx) + x.r + 1.2, Math.abs(x.cy) + x.r + 1.2));
-  p.arcs.forEach(x => maxE = Math.max(maxE, Math.abs(x.cx) + x.r + 1.2, Math.abs(x.cy) + x.r + 1.2));
-  p.paths.forEach(x => x.points.forEach(pt => maxE = Math.max(maxE, Math.abs(pt.x) + 1.2, Math.abs(pt.y) + 1.2)));
-  p.dots.forEach(d => maxE = Math.max(maxE, Math.abs(d.x) + 1.2, Math.abs(d.y) + 1.2));
+  let maxExtent = parsed.is3D ? 1.8 : 6;
+  parsed.paths.forEach(p => p.points.forEach(pt => { maxExtent = Math.max(maxExtent, Math.abs(pt.x) + 1.2, Math.abs(pt.y) + 1.2); }));
+  parsed.circles.forEach(c => { maxExtent = Math.max(maxExtent, Math.abs(c.cx) + c.r + 1.2, Math.abs(c.cy) + c.r + 1.2); });
+  parsed.arcs.forEach(a => { maxExtent = Math.max(maxExtent, Math.abs(a.cx) + a.r + 1.2, Math.abs(a.cy) + a.r + 1.2); });
+  parsed.dots.forEach(d => { maxExtent = Math.max(maxExtent, Math.abs(d.x) + 1.2, Math.abs(d.y) + 1.2); });
 
-  const cx = sz / 2, cy = sz / 2, sc = (sz / 2) / maxE;
-  const toS = (x, y) => ({ sx: cx + x * sc, sy: cy - y * sc });
+  const cx = sizePx / 2, cy = sizePx / 2, scale = (sizePx / 2) / maxExtent;
+  const toScreen = (x, y) => ({ sx: cx + x * scale, sy: cy - y * scale });
 
-  if (document.getElementById('toggle-grid').checked && !p.is3D) {
-    ctx.save(); ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.beginPath();
-    ctx.moveTo(0, cy); ctx.lineTo(sz, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, sz); ctx.stroke();
-    ctx.fillStyle = '#94a3b8'; ctx.font = '10px Inter, sans-serif';
-    const step = maxE > 10 ? 2 : 1;
-    for (let i = -Math.floor(maxE); i <= Math.floor(maxE); i += step) {
-      if (i === 0) continue;
-      const tx = cx + i * scaleOr(sc), ty = cy - i * sc;
-      ctx.beginPath(); ctx.moveTo(tx, cy - 3); ctx.lineTo(tx, cy + 3); ctx.moveTo(cx - 3, ty); ctx.lineTo(cx + 3, ty); ctx.stroke();
-      ctx.fillText(i.toString(), tx - 3, cy + 12);
-    }
+  if (showGrid && !parsed.is3D) {
+    ctx.save();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, cy); ctx.lineTo(sizePx, cy);
+    ctx.moveTo(cx, 0); ctx.lineTo(cx, sizePx);
+    ctx.stroke();
     ctx.restore();
   }
 
-  p.paths.forEach(x => {
-    if (!x.points.length) return;
-    ctx.save(); ctx.beginPath();
-    const s = toS(x.points[0].x, x.points[0].y); ctx.moveTo(s.sx, s.sy);
-    x.points.slice(1).forEach(pt => { const q = toS(pt.x, pt.y); ctx.lineTo(q.sx, q.sy); });
-    if (x.closed) ctx.closePath();
-    if (x.fillColor) { ctx.fillStyle = x.fillColor; ctx.fill(); }
-    if (x.strokeColor) {
-      ctx.strokeStyle = x.strokeColor; ctx.lineWidth = x.lineWidth;
-      if (x.dashed) ctx.setLineDash([6, 4]); else if (x.dotted) ctx.setLineDash([2, 3]);
+  for (const path of parsed.paths) {
+    if (path.points.length === 0) continue;
+    ctx.save();
+    ctx.beginPath();
+    const start = toScreen(path.points[0].x, path.points[0].y);
+    ctx.moveTo(start.sx, start.sy);
+    for (let i = 1; i < path.points.length; i++) {
+      const pt = toScreen(path.points[i].x, path.points[i].y);
+      ctx.lineTo(pt.sx, pt.sy);
+    }
+    if (path.closed) ctx.closePath();
+    if (path.fillColor) { ctx.fillStyle = path.fillColor; ctx.fill(); }
+    if (path.strokeColor) {
+      ctx.strokeStyle = path.strokeColor;
+      ctx.lineWidth = path.lineWidth;
+      if (path.dashed) ctx.setLineDash([6, 4]);
+      else if (path.dotted) ctx.setLineDash([2, 3]);
+      ctx.stroke();
+      if (path.arrow && path.points.length >= 2) {
+        const p2 = toScreen(path.points.at(-1).x, path.points.at(-1).y);
+        const p1 = toScreen(path.points.at(-2).x, path.points.at(-2).y);
+        const ang = Math.atan2(p2.sy - p1.sy, p2.sx - p1.sx);
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(p2.sx, p2.sy);
+        ctx.lineTo(p2.sx - 8 * Math.cos(ang - 0.4), p2.sy - 8 * Math.sin(ang - 0.4));
+        ctx.lineTo(p2.sx - 8 * Math.cos(ang + 0.4), p2.sy - 8 * Math.sin(ang + 0.4));
+        ctx.closePath();
+        ctx.fillStyle = path.strokeColor;
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  for (const c of parsed.circles) {
+    ctx.save();
+    const center = toScreen(c.cx, c.cy);
+    ctx.beginPath();
+    ctx.arc(center.sx, center.sy, c.r * scale, 0, Math.PI * 2);
+    if (c.fillColor) { ctx.fillStyle = c.fillColor; ctx.fill(); }
+    if (c.strokeColor) {
+      ctx.strokeStyle = c.strokeColor;
+      ctx.lineWidth = c.lineWidth;
+      if (c.dashed) ctx.setLineDash([6, 4]);
       ctx.stroke();
     }
     ctx.restore();
-  });
+  }
 
-  p.circles.forEach(x => {
-    ctx.save(); const q = toS(x.cx, x.cy); ctx.beginPath(); ctx.arc(q.sx, q.sy, x.r * sc, 0, Math.PI * 2);
-    if (x.fillColor) { ctx.fillStyle = x.fillColor; ctx.fill(); }
-    if (x.strokeColor) {
-      ctx.strokeStyle = x.strokeColor; ctx.lineWidth = x.lineWidth;
-      if (x.dashed) ctx.setLineDash([6, 4]); else if (x.dotted) ctx.setLineDash([2, 3]);
-      ctx.stroke();
-    }
+  for (const a of parsed.arcs) {
+    ctx.save();
+    const center = toScreen(a.cx, a.cy);
+    ctx.beginPath();
+    ctx.arc(center.sx, center.sy, a.r * scale, -a.a1 * Math.PI / 180, -a.a2 * Math.PI / 180, true);
+    ctx.strokeStyle = a.strokeColor;
+    ctx.lineWidth = a.lineWidth;
+    if (a.dashed) ctx.setLineDash([6, 4]);
+    ctx.stroke();
     ctx.restore();
-  });
+  }
 
-  p.arcs.forEach(x => {
-    ctx.save(); const q = toS(x.cx, x.cy); ctx.beginPath();
-    const startRad = -x.a1 * Math.PI / 180, endRad = -x.a2 * Math.PI / 180;
-    ctx.arc(q.sx, q.sy, x.r * sc, startRad, endRad, x.a2 > x.a1);
-    ctx.strokeStyle = x.strokeColor; ctx.lineWidth = x.lineWidth;
-    if (x.dashed) ctx.setLineDash([6, 4]);
-    ctx.stroke(); ctx.restore();
-  });
+  for (const d of parsed.dots) {
+    const pt = toScreen(d.x, d.y);
+    ctx.save();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(pt.sx, pt.sy, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 
-  p.dots.forEach(d => { const q = toS(d.x, d.y); ctx.save(); ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(q.sx, q.sy, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); });
-  p.labels.forEach(l => {
-    const q = toS(l.x, l.y); ctx.save(); ctx.fillStyle = '#0f172a'; ctx.font = 'italic 600 14px Georgia, serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(l.text, q.sx + l.dir[0] * 14, q.sy - l.dir[1] * 14); ctx.restore();
+  for (const lbl of parsed.labels) {
+    const pt = toScreen(lbl.x, lbl.y);
+    ctx.save();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'italic 600 14px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(lbl.text, pt.sx + lbl.dir[0] * 14, pt.sy - lbl.dir[1] * 14);
+    ctx.restore();
+  }
+}
+function getMasteryIcon(level) {
+  if (level === 'mastered') return '<span class="w-5 h-5 rounded bg-purple-600 text-white flex items-center justify-center text-[10px] font-bold" title="Mastered">👑</span>';
+  if (level === 'proficient') return '<span class="w-5 h-5 rounded bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold" title="Proficient">★★</span>';
+  if (level === 'practiced') return '<span class="w-5 h-5 rounded bg-sky-100 text-sky-700 border border-sky-300 flex items-center justify-center text-[10px] font-bold" title="Practiced">★</span>';
+  return '<span class="w-5 h-5 rounded border border-slate-300 text-slate-400 flex items-center justify-center text-[10px] font-bold">○</span>';
+}
+function updateMasteryHeader() {
+  const gradable = curriculum.filter(c => c.type !== 'sandbox');
+  let pts = 0;
+  gradable.forEach(c => {
+    const lvl = skillMastery[c.id];
+    if (lvl === 'mastered') pts += 1;
+    else if (lvl === 'proficient') pts += 0.75;
+    else if (lvl === 'practiced') pts += 0.4;
   });
+  const pct = Math.round((pts / gradable.length) * 100);
+  document.getElementById('mastery-pct-text').textContent = `${pct}%`;
+  document.getElementById('mastery-bar').style.width = `${pct}%`;
+  document.getElementById('energy-points').textContent = `${totalEP.toLocaleString()} EP`;
+  document.getElementById('streak-count').textContent = `${currentStreak} Streak`;
 }
-function scaleOr(s) { return s; }
-function getMasteryMeta(level) {
-  if (level === 'mastered') return { label: 'Mastered', badgeClass: 'bg-purple-100 text-purple-800', boxClass: 'bg-purple-600 text-white' };
-  if (level === 'proficient') return { label: 'Proficient', badgeClass: 'bg-blue-100 text-blue-800', boxClass: 'bg-blue-500 text-white' };
-  if (level === 'attempted') return { label: 'Practiced', badgeClass: 'bg-amber-100 text-amber-800', boxClass: 'bg-amber-400 text-slate-900' };
-  return { label: 'Not Started', badgeClass: 'bg-slate-100 text-slate-600', boxClass: 'bg-slate-200 text-slate-600' };
-}
-function renderNav() {
+function renderNav(filterText = '') {
   const nav = document.getElementById('lesson-nav');
   nav.innerHTML = '';
+  const q = filterText.trim().toLowerCase();
   let lastUnit = '';
-  curriculum.forEach((it, i) => {
-    if (it.unit !== lastUnit) {
-      lastUnit = it.unit;
-      const uHeader = document.createElement('div');
-      uHeader.className = 'px-3.5 py-2 bg-slate-100/80 text-[11px] font-extrabold uppercase tracking-wider text-slate-600';
-      uHeader.textContent = it.unit;
-      nav.appendChild(uHeader);
+  curriculum.forEach((item, idx) => {
+    if (q && !item.title.toLowerCase().includes(q) && !item.unit.toLowerCase().includes(q) && !item.badge.toLowerCase().includes(q)) return;
+    if (item.unit !== lastUnit) {
+      lastUnit = item.unit;
+      const uh = document.createElement('div');
+      uh.className = 'px-3.5 py-2 bg-slate-100/90 text-[10px] font-extrabold uppercase tracking-wider text-slate-600 sticky top-0';
+      uh.textContent = item.unit;
+      nav.appendChild(uh);
     }
-    const level = masteryMap[it.id] || 'none';
-    const meta = getMasteryMeta(level);
-    const b = document.createElement('button');
-    b.className = `w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs transition ${i === currentLessonIdx ? 'bg-blue-50/90 border-l-4 border-blue-600 font-bold text-slate-900' : 'hover:bg-slate-50 text-slate-700'}`;
-    const icon = it.type === 'sandbox' ? '🎨' : (level === 'mastered' ? '👑' : (level === 'proficient' ? '✓' : (i + 1)));
-    b.innerHTML = `<div class="min-w-0 flex-1"><div class="text-[10px] text-slate-400 font-semibold">${it.badge}</div><div class="truncate mt-0.5">${it.title}</div></div><span class="w-5 h-5 rounded-sm ${it.type === 'sandbox' ? 'bg-emerald-100 text-emerald-700' : meta.boxClass} flex items-center justify-center text-[10px] font-bold flex-shrink-0">${icon}</span>`;
-    b.onclick = () => loadLesson(i);
-    nav.appendChild(b);
-  });
-
-  const graded = curriculum.filter(c => c.type !== 'sandbox');
-  let points = 0;
-  let masteredOrProf = 0;
-  graded.forEach(g => {
-    const lv = masteryMap[g.id];
-    if (lv === 'mastered') { points += 1; masteredOrProf += 1; }
-    else if (lv === 'proficient') { points += 0.75; masteredOrProf += 1; }
-    else if (lv === 'attempted') { points += 0.25; }
-  });
-  const pct = Math.round((points / graded.length) * 100);
-  document.getElementById('progress-bar').style.width = `${pct}%`;
-  document.getElementById('progress-text').textContent = `${pct}% (${masteredOrProf} / ${graded.length} Skills)`;
-  document.getElementById('energy-points').textContent = `${totalEP} EP`;
-  document.getElementById('streak-count').textContent = `${streak}`;
-}
-function renderHints(lesson, skState) {
-  const container = document.getElementById('hints-container');
-  const btn = document.getElementById('hint-btn');
-  const hints = lesson.hints || [];
-  container.innerHTML = '';
-  btn.textContent = `💡 Get a Step-by-Step Hint (${skState.hintsUsed}/${hints.length})`;
-  btn.disabled = skState.hintsUsed >= hints.length;
-  btn.classList.toggle('opacity-50', skState.hintsUsed >= hints.length);
-  for (let i = 0; i < skState.hintsUsed; i++) {
-    const box = document.createElement('div');
-    box.className = 'p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-950 leading-relaxed';
-    box.innerHTML = `<strong>Hint ${i + 1} of ${hints.length}:</strong> ${hints[i]}`;
-    container.appendChild(box);
-  }
-}
-function renderQuizChoices(lesson, skState) {
-  const qo = document.getElementById('quiz-options');
-  const expBox = document.getElementById('quiz-explanation-box');
-  const lockBadge = document.getElementById('attempt-lock-badge');
-  qo.innerHTML = '';
-
-  if (skState.locked) {
-    lockBadge.classList.remove('hidden');
-    const chosenOpt = lesson.options[skState.selectedIdx];
-    expBox.className = chosenOpt && chosenOpt.correct
-      ? 'mt-3 p-3.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 text-xs sm:text-sm leading-relaxed'
-      : 'mt-3 p-3.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-xs sm:text-sm leading-relaxed';
-    expBox.innerHTML = chosenOpt && chosenOpt.correct
-      ? `<strong>✓ Recorded Answer: Choice ${String.fromCharCode(65 + skState.selectedIdx)} (Correct!)</strong><p class="mt-1">${chosenOpt.explanation}</p>`
-      : `<strong>✕ Recorded Answer: Choice ${String.fromCharCode(65 + skState.selectedIdx)}</strong><p class="mt-1">${chosenOpt ? chosenOpt.explanation : ''}</p><p class="mt-1.5 font-semibold">Review the per-choice explanations below to see why the correct option works.</p>`;
-    expBox.classList.remove('hidden');
-  } else {
-    lockBadge.classList.add('hidden');
-    expBox.classList.add('hidden');
-  }
-
-  lesson.options.forEach((o, idx) => {
-    const wrapper = document.createElement('div');
+    const isActive = idx === currentLessonIdx;
+    const lvl = skillMastery[item.id] || 'none';
     const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.disabled = skState.locked;
-
-    let style = 'border-slate-300 bg-white hover:border-blue-500 hover:bg-blue-50/40 text-slate-800';
-    if (skState.locked) {
-      if (o.correct) style = 'border-2 border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold';
-      else if (idx === skState.selectedIdx) style = 'border-2 border-rose-400 bg-rose-50 text-rose-950';
-      else style = 'border-slate-200 bg-slate-50 text-slate-500';
-    }
-    btn.className = `w-full text-left p-3.5 rounded-xl border text-xs sm:text-sm transition flex items-start space-x-3 ${style}`;
-    btn.innerHTML = `<span class="w-6 h-6 rounded-full border border-current flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">${String.fromCharCode(65 + idx)}</span><span class="leading-relaxed flex-1">${o.text}</span>`;
-
-    if (!skState.locked) {
-      btn.onclick = () => {
-        skState.locked = true;
-        skState.selectedIdx = idx;
-        skState.attempts += 1;
-        if (o.correct) {
-          streak += 1;
-          const earnedEP = skState.hintsUsed === 0 ? lesson.ep : Math.round(lesson.ep * 0.7);
-          totalEP += earnedEP;
-          masteryMap[lesson.id] = skState.hintsUsed === 0 ? 'mastered' : 'proficient';
-        } else {
-          streak = 0;
-          if (!masteryMap[lesson.id]) masteryMap[lesson.id] = 'attempted';
-        }
-        saveStorage();
-        loadLesson(currentLessonIdx);
-      };
-    }
-    wrapper.appendChild(btn);
-
-    if (skState.locked) {
-      const detail = document.createElement('div');
-      detail.className = `mt-1.5 ml-3 pl-3 border-l-2 text-xs leading-relaxed ${o.correct ? 'border-emerald-500 text-emerald-900' : 'border-slate-300 text-slate-600'}`;
-      detail.innerHTML = `<strong>Choice ${String.fromCharCode(65 + idx)} Explanation:</strong> ${o.explanation}`;
-      wrapper.appendChild(detail);
-    }
-    qo.appendChild(wrapper);
+    btn.className = `w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 transition ${isActive ? 'bg-blue-50/90 border-l-4 border-blue-600' : 'hover:bg-slate-50'}`;
+    btn.innerHTML = `<div class="flex-1 min-w-0"><div class="text-[10px] font-bold ${isActive ? 'text-blue-700' : 'text-slate-400'}">${item.badge}</div><div class="text-xs font-semibold ${isActive ? 'text-slate-900' : 'text-slate-700'} mt-0.5 leading-snug break-words">${item.title}</div></div><div class="flex-shrink-0">${item.type === 'sandbox' ? '🎨' : getMasteryIcon(lvl)}</div>`;
+    btn.onclick = () => loadLesson(idx);
+    nav.appendChild(btn);
+  });
+  updateMasteryHeader();
+}
+let hintStep = 0;let pendingQuizSelection = null;let isRetryMode = false;
+function renderAttemptHistory(lessonId) {
+  const container = document.getElementById('attempt-history-container');
+  const listEl = document.getElementById('attempt-history-list');
+  const records = attemptHistory[lessonId] || [];
+  if (records.length === 0) {
+    container.classList.add('hidden');
+    return;
+  }
+  container.classList.remove('hidden');
+  listEl.innerHTML = '';
+  records.slice().reverse().forEach((rec, i) => {
+    const attemptNum = records.length - i;
+    const item = document.createElement('div');
+    item.className = `p-2.5 rounded-lg border text-xs ${rec.pass ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950' : 'bg-rose-50/70 border-rose-200 text-rose-950'}`;
+    item.innerHTML = `<div class="flex justify-between font-bold"><span>Attempt #${attemptNum} • ${rec.pass ? '✓ Passed' : '✕ Incorrect'}</span><span class="text-[10px] opacity-75">${escapeHtml(rec.time || '')}</span></div>
+      <div class="mt-1 font-mono text-[11px] bg-white/80 p-1.5 rounded border border-slate-200/70 overflow-x-auto whitespace-pre-wrap">${escapeHtml(rec.submission || '')}</div>`;
+    listEl.appendChild(item);
   });
 }
-function loadLesson(i) {
-  currentLessonIdx = i;
+function loadLesson(idx) {
+  currentLessonIdx = idx;
+  hintStep = 0;
+  pendingQuizSelection = null;
+  isRetryMode = false;
   saveStorage();
-  const l = curriculum[i];
-  const skState = getSkillState(l.id);
 
-  document.getElementById('lesson-unit').textContent = l.unit;
-  document.getElementById('lesson-badge').textContent = l.badge;
-  const pill = document.getElementById('skill-mastery-pill');
-  if (l.type === 'sandbox') {
-    pill.textContent = 'Free-Draw Studio';
-    pill.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+  const lesson = curriculum[idx];
+  document.getElementById('lesson-unit-tag').textContent = lesson.unit;
+  document.getElementById('lesson-badge').textContent = lesson.badge;
+  document.getElementById('lesson-title').textContent = lesson.title;
+  document.getElementById('lesson-body').innerHTML = lesson.content;
+  document.getElementById('challenge-heading').textContent = lesson.challengeHeading;
+  document.getElementById('challenge-prompt').innerHTML = lesson.challengePrompt;
+
+  const badgeEl = document.getElementById('skill-mastery-badge');
+  const lvl = skillMastery[lesson.id];
+  if (lesson.type === 'sandbox') {
+    badgeEl.textContent = 'Free-Draw Mode';
+    badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+  } else if (lvl === 'mastered') {
+    badgeEl.textContent = '👑 Mastered';
+    badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-800';
+  } else if (lvl === 'proficient') {
+    badgeEl.textContent = '★★ Proficient';
+    badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800';
+  } else if (lvl === 'practiced') {
+    badgeEl.textContent = '★ Practiced';
+    badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800';
   } else {
-    const meta = getMasteryMeta(masteryMap[l.id] || 'none');
-    pill.textContent = meta.label;
-    pill.className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${meta.badgeClass}`;
+    badgeEl.textContent = 'Not Started';
+    badgeEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600';
   }
 
-  document.getElementById('lesson-title').textContent = l.title;
-  document.getElementById('lesson-body').innerHTML = l.content;
-  document.getElementById('challenge-heading').textContent = l.challengeHeading;
-  document.getElementById('challenge-prompt').innerHTML = l.challengePrompt;
-  document.getElementById('prev-btn').disabled = i === 0;
-  document.getElementById('next-btn').disabled = i === curriculum.length - 1;
+  document.getElementById('hint-text').classList.add('hidden');
+  document.getElementById('hint-btn').textContent = `💡 Get a Hint (1/${lesson.hints.length})`;
+  document.getElementById('prev-btn').disabled = idx === 0;
+  document.getElementById('next-btn').disabled = idx === curriculum.length - 1;
 
-  renderHints(l, skState);
-  const sb = document.getElementById('sandbox-container');
-  const qo = document.getElementById('quiz-options');
-  const expBox = document.getElementById('quiz-explanation-box');
-  const lockBadge = document.getElementById('attempt-lock-badge');
-  const presetBtn = document.getElementById('load-preset-btn');
-  const runBtn = document.getElementById('run-btn');
+  const sandbox = document.getElementById('sandbox-container');
+  const quizOptions = document.getElementById('quiz-options');
+  const quizConfirmBar = document.getElementById('quiz-confirm-bar');
+  const quizFeedback = document.getElementById('quiz-feedback');
+  const retryBtn = document.getElementById('retry-btn');
+  const records = attemptHistory[lesson.id] || [];
 
-  if (l.type === 'code' || l.type === 'sandbox') {
-    sb.classList.remove('hidden');
-    qo.classList.add('hidden');
-    expBox.classList.add('hidden');
-    lockBadge.classList.add('hidden');
-    presetBtn.classList.toggle('hidden', l.type !== 'sandbox');
-    runBtn.textContent = l.type === 'sandbox' ? 'Compile & Render Diagram' : 'Compile & Check Answer';
-    const ed = document.getElementById('code-editor');
-    ed.value = savedCodeMap[l.id] ?? l.starterCode;
-    document.getElementById('feedback-panel').innerHTML = l.type === 'sandbox'
-      ? 'Free-Draw mode active: write any Asymptote diagram and click <strong>Compile & Render Diagram</strong>.'
-      : 'Click <strong>Compile & Check Answer</strong> to render your Asymptote diagram and verify your solution.';
-    renderAsymptote(parseAsymptote(ed.value));
+  retryBtn.classList.toggle('hidden', records.length === 0);
+  renderAttemptHistory(lesson.id);
+
+  if (lesson.type === 'code' || lesson.type === 'sandbox') {
+    sandbox.classList.remove('hidden');
+    quizOptions.classList.add('hidden');
+    quizConfirmBar.classList.add('hidden');
+    quizFeedback.classList.add('hidden');
+    document.getElementById('load-preset-btn').classList.toggle('hidden', lesson.type !== 'sandbox');
+    const editor = document.getElementById('code-editor');
+    const initialCode = savedCodeMap[lesson.id] !== undefined ? savedCodeMap[lesson.id] : lesson.starterCode;
+    editor.value = initialCode;
+    document.getElementById('feedback-panel').innerHTML = `<p class="text-slate-600 text-xs">Click <strong>▶ Test / Preview Code</strong> to inspect your diagram freely, then click <strong>✓ Confirm Answer</strong> when ready to submit.</p>`;
+    renderAsymptote(parseAsymptote(initialCode));
   } else {
-    sb.classList.add('hidden');
-    qo.classList.remove('hidden');
-    renderQuizChoices(l, skState);
+    sandbox.classList.add('hidden');
+    quizOptions.classList.remove('hidden');
+    quizConfirmBar.classList.remove('hidden');
+    document.getElementById('confirm-quiz-btn').disabled = true;
+    quizOptions.innerHTML = '';
+    const lastRec = records.length > 0 ? records[records.length - 1] : null;
+    const isLocked = lastRec !== null && !isRetryMode;
+
+    lesson.options.forEach((opt, oIdx) => {
+      const optBtn = document.createElement('button');
+      const isChosen = lastRec && lastRec.selectedIdx === oIdx;
+      let cls = 'w-full text-left p-3.5 rounded-lg border text-xs sm:text-sm transition flex flex-col space-y-1.5 ';
+      if (isLocked) {
+        if (opt.correct) cls += 'border-2 border-emerald-500 bg-emerald-50/90 text-emerald-950 font-medium';
+        else if (isChosen) cls += 'border-2 border-rose-400 bg-rose-50/90 text-rose-950';
+        else cls += 'border-slate-200 bg-white/80 text-slate-600';
+      } else {
+        cls += 'border-slate-300 bg-white hover:border-blue-500 hover:bg-blue-50/40 text-slate-800';
+      }
+      optBtn.className = cls;
+
+      let html = `<div class="flex items-start space-x-3 w-full"><span class="w-6 h-6 rounded-full border border-slate-300 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">${String.fromCharCode(65 + oIdx)}</span><span class="leading-relaxed break-words flex-1">${opt.text}</span></div>`;
+      if (isLocked) {
+        const tag = opt.correct ? '✓ Correct Answer' : (isChosen ? '✕ Your Confirmed Choice' : 'Why this is incorrect');
+        html += `<div class="ml-9 p-2.5 rounded-md text-xs leading-relaxed ${opt.correct ? 'bg-emerald-100/80 text-emerald-950' : 'bg-slate-100 text-slate-700'}"><strong>${tag}:</strong> ${opt.explanation}</div>`;
+      }
+      optBtn.innerHTML = html;
+
+      if (!isLocked) {
+        optBtn.onclick = () => {
+          pendingQuizSelection = oIdx;
+          document.getElementById('confirm-quiz-btn').disabled = false;
+          Array.from(quizOptions.children).forEach((el, i) => {
+            el.className = i === oIdx
+              ? 'w-full text-left p-3.5 rounded-lg border-2 border-blue-600 bg-blue-50/70 text-xs sm:text-sm text-slate-900 font-medium flex flex-col space-y-1.5'
+              : 'w-full text-left p-3.5 rounded-lg border border-slate-300 bg-white hover:border-blue-500 text-xs sm:text-sm text-slate-800 flex flex-col space-y-1.5';
+          });
+        };
+      }
+      quizOptions.appendChild(optBtn);
+    });
+
+    if (isLocked) {
+      quizConfirmBar.classList.add('hidden');
+      quizFeedback.classList.remove('hidden');
+      quizFeedback.className = lastRec.pass
+        ? 'mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900'
+        : 'mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900';
+      quizFeedback.innerHTML = lastRec.pass
+        ? `<strong>✓ Confirmed Correct!</strong> All choice explanations are unlocked above. Click <strong>↻ Retry Question</strong> if you want to practice again.`
+        : `<strong>✕ Answer Confirmed.</strong> Review the explanation for every option above, then click <strong>↻ Retry Question</strong> to try again!`;
+    } else {
+      quizFeedback.classList.add('hidden');
+    }
   }
-  renderNav();
+  renderNav(document.getElementById('curriculum-search').value);
 }
-// Event Listeners
-document.getElementById('account-btn').onclick = () => {
-  setAuthMode('signin');
-  renderAccountList();
-  document.getElementById('account-modal').classList.remove('hidden');
+function recordAttempt(lesson, pass, submissionText, selectedIdx = null) {
+  if (!attemptHistory[lesson.id]) attemptHistory[lesson.id] = [];
+  const isFirstAttempt = attemptHistory[lesson.id].length === 0;
+  attemptHistory[lesson.id].push({
+    pass,
+    submission: submissionText,
+    selectedIdx,
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  });
+  if (pass) {
+    currentStreak += 1;
+    const prev = skillMastery[lesson.id];
+    if (!prev) {
+      skillMastery[lesson.id] = isFirstAttempt ? 'mastered' : 'proficient';
+      totalEP += lesson.ep + (isFirstAttempt ? 50 : 0);
+    } else if (prev === 'practiced') {
+      skillMastery[lesson.id] = 'proficient';
+      totalEP += Math.round(lesson.ep * 0.5);
+    }
+  } else {
+    currentStreak = 0;
+    if (!skillMastery[lesson.id]) skillMastery[lesson.id] = 'practiced';
+  }
+  saveStorage();
+}
+// --- AI Tutor & Debugger (Context-Aware of User's Completed Skills) ---function generateAIResponse(userQuestion) {
+  const lesson = curriculum[currentLessonIdx];
+  const code = document.getElementById('code-editor').value || '';
+  const parsed = parseAsymptote(code);
+  const completedNames = curriculum
+    .filter(c => skillMastery[c.id] === 'mastered' || skillMastery[c.id] === 'proficient')
+    .map(c => `${c.badge}: ${c.title}`);
+
+  let reply = `Based on what you've learned so far (${completedNames.length > 0 ? completedNames.slice(-4).join(', ') : 'starting with Unit 1'}):\n\n`;
+
+  if (parsed.errors.length > 0) {
+    reply += `🔍 **Syntax Issue Detected in Your Editor:**\n• ${parsed.errors[0].replace(/<[^>]+>/g, '')}\n• **Fix:** Check that every Asymptote command ends with a semicolon (;), coordinates use (x, y), and specialized tools like circumcircle or rightanglemark have their import statement (import geometry; or import olympiad;) at the top.\n\n`;
+  } else if (lesson.type === 'code') {
+    const check = lesson.validate(parsed);
+    if (!check.pass) {
+      reply += `📐 **Why Your Diagram Didn't Pass Yet:**\n• ${check.msg.replace(/<[^>]+>/g, '')}\n• **How to approach it:** ${lesson.hints[0].replace(/<[^>]+>/g, '')}\n\n`;
+    } else {
+      reply += `✅ **Your Current Code Looks Great!**\n• ${check.msg.replace(/<[^>]+>/g, '')} You're ready to click **✓ Confirm Answer** to lock in your Mastery points!\n\n`;
+    }
+  } else if (lesson.type === 'quiz') {
+    const records = attemptHistory[lesson.id] || [];
+    if (records.length > 0) {
+      const last = records[records.length - 1];
+      const chosenOpt = lesson.options[last.selectedIdx];
+      const rightOpt = lesson.options.find(o => o.correct);
+      reply += `📝 **Quiz Breakdown:**\n• You chose: "${chosenOpt ? chosenOpt.text : ''}"\n• ${chosenOpt ? chosenOpt.explanation.replace(/<[^>]+>/g, '') : ''}\n• **Key Takeaway:** ${rightOpt ? rightOpt.explanation.replace(/<[^>]+>/g, '') : ''}\n\n`;
+    } else {
+      reply += `💡 **Hint for this Checkpoint:**\n• ${lesson.hints[0].replace(/<[^>]+>/g, '')}\n\n`;
+    }
+  }
+
+  if (userQuestion) {
+    const q = userQuestion.toLowerCase();
+    if (q.includes('import')) {
+      reply += `📦 **Import Guide:**\n• \`import geometry;\` → circumcircle(A,B,C), incircle(A,B,C)\n• \`import olympiad;\` → rightanglemark(B,A,C,8), anglemark(B,A,C,8)\n• \`import graph;\` → graph(f, a, b), xaxis(), yaxis()\n• \`import three;\` → 3D triples (x,y,z) and unitcube`;
+    } else if (q.includes('semicolon') || q.includes('error') || q.includes('debug')) {
+      reply += `🛠️ **Top 3 AoPS Debugging Checks:**\n1. Every command ends with \`;\`.\n2. Always include \`size(150);\` at line 1.\n3. Put \`filldraw(...)\` before \`draw(...)\` so shading doesn't cover your lines.`;
+    } else {
+      reply += `💬 **Regarding your question ("${userQuestion}"):**\nFocus on breaking the diagram into steps: (1) set \`size(150);\`, (2) define your \`pair\` vertices, (3) shade closed paths with \`filldraw\`, and (4) draw outlines and \`dot("$A$", A, SW);\` labels last.`;
+    }
+  }
+  return reply;
+}
+function appendAIMessage(role, text) {
+  const box = document.getElementById('ai-chat-messages');
+  const div = document.createElement('div');
+  div.className = role === 'user'
+    ? 'ml-8 p-3 rounded-xl bg-indigo-600 text-white text-xs leading-relaxed whitespace-pre-wrap'
+    : 'mr-4 p-3 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs leading-relaxed whitespace-pre-wrap shadow-sm';
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+function openAITutor(autoPrompt = '') {
+  document.getElementById('ai-modal').classList.remove('hidden');
+  const box = document.getElementById('ai-chat-messages');
+  if (box.children.length === 0) {
+    appendAIMessage('ai', "Hi! I'm your AoPS Asymptote AI Tutor. I track the skills you've mastered so far and can inspect your current code or quiz attempt. Ask me anything or tap a quick button below!");
+  }
+  if (autoPrompt) {
+    appendAIMessage('user', autoPrompt);
+    appendAIMessage('ai', generateAIResponse(autoPrompt));
+  }
+}
+// --- Common Templates Drawer ---function renderTemplatesList() {
+  const list = document.getElementById('templates-list');
+  list.innerHTML = '';
+  commonTemplates.forEach(tpl => {
+    const card = document.createElement('div');
+    card.className = 'p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2';
+    card.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
+        <div><div class="text-xs font-bold text-slate-900">${escapeHtml(tpl.name)}</div><div class="text-[11px] text-slate-500">${escapeHtml(tpl.desc)}</div></div>
+        <button type="button" class="insert-tpl-btn bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs px-3 py-1.5 rounded-lg">Insert into Editor</button>
+      </div>
+      <pre class="bg-slate-900 text-slate-100 p-2.5 rounded-lg text-[11px] font-mono overflow-x-auto">${escapeHtml(tpl.code)}</pre>`;
+    card.querySelector('.insert-tpl-btn').onclick = () => {
+      const ed = document.getElementById('code-editor');
+      ed.value = tpl.code;
+      savedCodeMap[curriculum[currentLessonIdx].id] = tpl.code;
+      saveStorage();
+      renderAsymptote(parseAsymptote(tpl.code));
+      document.getElementById('templates-modal').classList.add('hidden');
+    };
+    list.appendChild(card);
+  });
+}
+// --- Wire Up All Event Listeners ---
+document.getElementById('test-code-btn').onclick = () => {
+  const lesson = curriculum[currentLessonIdx];
+  const code = document.getElementById('code-editor').value;
+  savedCodeMap[lesson.id] = code;
+  saveStorage();
+  const parsed = parseAsymptote(code);
+  renderAsymptote(parsed);
+  const fb = document.getElementById('feedback-panel');
+  if (parsed.errors.length > 0) {
+    fb.innerHTML = `<div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 text-xs"><strong>Preview Syntax Error:</strong> ${parsed.errors[0]}</div>`;
+  } else {
+    fb.innerHTML = `<div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs"><strong>▶ Preview Rendered!</strong> No points locked yet. Click <strong>✓ Confirm Answer</strong> when you are ready to submit.</div>`;
+  }
 };
+
+document.getElementById('confirm-code-btn').onclick = () => {
+  const lesson = curriculum[currentLessonIdx];
+  const code = document.getElementById('code-editor').value;
+  savedCodeMap[lesson.id] = code;
+  const parsed = parseAsymptote(code);
+  renderAsymptote(parsed);
+  const fb = document.getElementById('feedback-panel');
+
+  if (lesson.type === 'sandbox') {
+    recordAttempt(lesson, true, code);
+    renderAttemptHistory(lesson.id);
+    document.getElementById('retry-btn').classList.remove('hidden');
+    fb.innerHTML = `<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><strong>✓ Snapshot Saved!</strong> Your custom Asymptote diagram has been saved to Attempt History.</div>`;
+    return;
+  }
+
+  const res = lesson.validate(parsed);
+  recordAttempt(lesson, res.pass, code);
+  isRetryMode = false;
+  loadLesson(currentLessonIdx);
+  const fbAfter = document.getElementById('feedback-panel');
+  if (res.pass) {
+    fbAfter.innerHTML = `<div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><strong>✓ Confirmed & Passed (+${lesson.ep} EP)!</strong> ${res.msg}</div>`;
+  } else {
+    fbAfter.innerHTML = `<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs"><strong>✕ Confirmed — Not Quite Yet:</strong> ${res.msg} (Click <strong>✨ Ask AI to Explain</strong> or <strong>↻ Retry Question</strong>!)</div>`;
+  }
+};
+
+document.getElementById('confirm-quiz-btn').onclick = () => {
+  const lesson = curriculum[currentLessonIdx];
+  if (pendingQuizSelection === null) return;
+  const opt = lesson.options[pendingQuizSelection];
+  recordAttempt(lesson, opt.correct, `Choice ${String.fromCharCode(65 + pendingQuizSelection)}: ${opt.text}`, pendingQuizSelection);
+  isRetryMode = false;
+  loadLesson(currentLessonIdx);
+};
+
+document.getElementById('retry-btn').onclick = () => {
+  isRetryMode = true;
+  loadLesson(currentLessonIdx);
+};
+
+document.getElementById('toggle-history-btn').onclick = () => {
+  document.getElementById('attempt-history-list').classList.toggle('hidden');
+};
+
+document.getElementById('hint-btn').onclick = () => {
+  const lesson = curriculum[currentLessonIdx];
+  const hintBox = document.getElementById('hint-text');
+  hintBox.classList.remove('hidden');
+  hintStep = Math.min(hintStep + 1, lesson.hints.length);
+  hintBox.innerHTML = lesson.hints.slice(0, hintStep).map((h, i) => `<div><strong>Hint ${i + 1}:</strong> ${h}</div>`).join('');
+  document.getElementById('hint-btn').textContent = hintStep < lesson.hints.length ? `💡 Next Hint (${hintStep}/${lesson.hints.length})` : '💡 All Hints Shown';
+};
+
+document.getElementById('prev-btn').onclick = () => currentLessonIdx > 0 && loadLesson(currentLessonIdx - 1);
+document.getElementById('next-btn').onclick = () => currentLessonIdx < curriculum.length - 1 && loadLesson(currentLessonIdx + 1);
+document.getElementById('curriculum-search').oninput = (e) => renderNav(e.target.value);
+document.getElementById('reset-code-btn').onclick = () => {
+  const l = curriculum[currentLessonIdx];
+  document.getElementById('code-editor').value = l.starterCode;
+  delete savedCodeMap[l.id];
+  saveStorage();
+  renderAsymptote(parseAsymptote(l.starterCode));
+};
+document.getElementById('load-preset-btn').onclick = () => {
+  const l = curriculum[currentLessonIdx];
+  if (l.presetCode) {
+    document.getElementById('code-editor').value = l.presetCode;
+    renderAsymptote(parseAsymptote(l.presetCode));
+  }
+};
+document.getElementById('toggle-grid').onchange = () => renderAsymptote(parseAsymptote(document.getElementById('code-editor').value));
+
+document.getElementById('templates-btn').onclick = () => { renderTemplatesList(); document.getElementById('templates-modal').classList.remove('hidden'); };
+document.getElementById('close-templates-modal').onclick = () => document.getElementById('templates-modal').classList.add('hidden');
+document.querySelectorAll('.quick-tpl-btn').forEach(btn => {
+  btn.onclick = () => {
+    const tpl = commonTemplates.find(t => t.id === btn.dataset.tpl);
+    if (tpl) {
+      document.getElementById('code-editor').value = tpl.code;
+      renderAsymptote(parseAsymptote(tpl.code));
+    }
+  };
+});
+
+document.getElementById('ai-tutor-btn').onclick = () => openAITutor('');
+document.getElementById('ai-explain-btn').onclick = () => openAITutor('Explain my current answer or any mistakes I made on this question.');
+document.getElementById('ai-debug-btn').onclick = () => openAITutor('Debug my Asymptote code and check for syntax or geometry errors.');
+document.getElementById('close-ai-modal').onclick = () => document.getElementById('ai-modal').classList.add('hidden');
+document.querySelectorAll('.ai-quick-prompt').forEach(btn => {
+  btn.onclick = () => {
+    const q = btn.textContent.trim();
+    appendAIMessage('user', q);
+    appendAIMessage('ai', generateAIResponse(q));
+  };
+});
+document.getElementById('ai-chat-form').onsubmit = (e) => {
+  e.preventDefault();
+  const inp = document.getElementById('ai-chat-input');
+  const q = inp.value.trim();
+  if (!q) return;
+  inp.value = '';
+  appendAIMessage('user', q);
+  appendAIMessage('ai', generateAIResponse(q));
+};
+
+document.getElementById('account-btn').onclick = () => { setAuthMode('signin'); renderAccountList(); document.getElementById('account-modal').classList.remove('hidden'); };
 document.getElementById('mode-signin-btn').onclick = () => setAuthMode('signin');
 document.getElementById('mode-signup-btn').onclick = () => setAuthMode('signup');
 document.getElementById('switch-mode-link').onclick = () => setAuthMode(authMode === 'signin' ? 'signup' : 'signin');
 document.getElementById('close-account-modal').onclick = () => document.getElementById('account-modal').classList.add('hidden');
-
 document.querySelectorAll('.auth-tab-btn').forEach(b => b.onclick = () => {
   document.querySelectorAll('.auth-tab-btn').forEach(x => x.className = 'auth-tab-btn py-1.5 rounded-lg text-slate-600');
   b.className = 'auth-tab-btn py-1.5 rounded-lg bg-white text-slate-900 shadow-sm';
   document.querySelectorAll('.auth-tab-panel').forEach(p => p.classList.add('hidden'));
   document.getElementById(`auth-form-${b.dataset.authTab}`).classList.remove('hidden');
 });
-
 document.getElementById('auth-form-username').onsubmit = (e) => {
   e.preventDefault();
   const u = document.getElementById('input-username').value.trim(), p = document.getElementById('input-username-pass').value;
@@ -505,7 +921,6 @@ document.getElementById('auth-form-username').onsubmit = (e) => {
     signUpNewAccount({ id, displayName: u, provider: 'Username', password: p, securityWord: document.getElementById('input-username-hint').value.trim() });
   }
 };
-
 document.getElementById('auth-form-email').onsubmit = (e) => {
   e.preventDefault();
   const em = document.getElementById('input-email').value.trim().toLowerCase(), p = document.getElementById('input-email-pass').value;
@@ -517,11 +932,9 @@ document.getElementById('auth-form-email').onsubmit = (e) => {
     signUpNewAccount({ id, displayName: em, provider: 'Email', password: p, securityWord: document.getElementById('input-email-hint').value.trim() });
   }
 };
-
 document.getElementById('auth-form-phone').onsubmit = (e) => {
   e.preventDefault();
-  const ph = `${document.getElementById('input-phone-code').value} ${document.getElementById('input-phone').value.replace(/[^\d]/g, '')}`;
-  const p = document.getElementById('input-phone-pass').value;
+  const ph = `${document.getElementById('input-phone-code').value} ${document.getElementById('input-phone').value.replace(/[^\d]/g, '')}`, p = document.getElementById('input-phone-pass').value;
   if (ph.length < 8 || p.length < 4) return showAccountError('Enter phone and password (min 4 chars).');
   const id = `phone:${ph}`;
   if (authMode === 'signin') signInExistingAccount({ id, password: p });
@@ -530,12 +943,9 @@ document.getElementById('auth-form-phone').onsubmit = (e) => {
     signUpNewAccount({ id, displayName: ph, provider: 'Phone', password: p, securityWord: document.getElementById('input-phone-hint').value.trim() });
   }
 };
-
 document.querySelectorAll('.forgot-pass-trigger').forEach(b => b.onclick = () => {
   const pr = b.dataset.provider;
-  const id = pr === 'username' ? `user:${document.getElementById('input-username').value.trim().toLowerCase()}`
-    : pr === 'email' ? `email:${document.getElementById('input-email').value.trim().toLowerCase()}`
-    : `phone:${document.getElementById('input-phone-code').value} ${document.getElementById('input-phone').value.replace(/[^\d]/g, '')}`;
+  const id = pr === 'username' ? `user:${document.getElementById('input-username').value.trim().toLowerCase()}` : pr === 'email' ? `email:${document.getElementById('input-email').value.trim().toLowerCase()}` : `phone:${document.getElementById('input-phone-code').value} ${document.getElementById('input-phone').value.replace(/[^\d]/g, '')}`;
   if (!accountsStore[id]) return showAccountError('Enter your registered account first.');
   pendingResetAccountId = id;
   document.getElementById('forgot-account-label').textContent = `Resetting: ${accountsStore[id].displayName}`;
@@ -549,83 +959,6 @@ document.getElementById('confirm-reset-pass-btn').onclick = () => {
   if (a.securityWord && document.getElementById('forgot-security-input').value.trim().toLowerCase() !== a.securityWord.toLowerCase()) return showAccountError('Security word does not match.');
   a.password = np;
   signInExistingAccount({ id: a.id, password: np });
-};
-
-document.getElementById('hint-btn').onclick = () => {
-  const l = curriculum[currentLessonIdx];
-  const skState = getSkillState(l.id);
-  if (skState.hintsUsed < (l.hints || []).length) {
-    skState.hintsUsed += 1;
-    saveStorage();
-    renderHints(l, skState);
-  }
-};
-
-document.getElementById('prev-btn').onclick = () => currentLessonIdx > 0 && loadLesson(currentLessonIdx - 1);
-document.getElementById('next-btn').onclick = () => currentLessonIdx < curriculum.length - 1 && loadLesson(currentLessonIdx + 1);
-document.getElementById('reset-code-btn').onclick = () => {
-  const l = curriculum[currentLessonIdx];
-  document.getElementById('code-editor').value = l.starterCode;
-  delete savedCodeMap[l.id];
-  saveStorage();
-  renderAsymptote(parseAsymptote(l.starterCode));
-};
-document.getElementById('load-preset-btn').onclick = () => {
-  const l = curriculum[currentLessonIdx];
-  if (l.presetCode) {
-    document.getElementById('code-editor').value = l.presetCode;
-    savedCodeMap[l.id] = l.presetCode;
-    saveStorage();
-    renderAsymptote(parseAsymptote(l.presetCode));
-  }
-};
-document.getElementById('toggle-grid').onchange = () => renderAsymptote(parseAsymptote(document.getElementById('code-editor').value));
-
-document.getElementById('run-btn').onclick = () => {
-  const l = curriculum[currentLessonIdx];
-  const code = document.getElementById('code-editor').value;
-  savedCodeMap[l.id] = code;
-  const p = parseAsymptote(code);
-  renderAsymptote(p);
-  const fb = document.getElementById('feedback-panel');
-
-  if (l.type === 'sandbox') {
-    saveStorage();
-    fb.innerHTML = p.errors.length
-      ? `<span class="text-rose-700 font-bold">Syntax Error:</span> ${p.errors[0]}`
-      : `<span class="text-emerald-700 font-bold">✓ Compiled Successfully!</span> Rendered ${p.paths.length} path(s), ${p.circles.length} circle(s), and ${p.arcs.length} arc(s).`;
-    return;
-  }
-
-  const skState = getSkillState(l.id);
-  skState.attempts += 1;
-  const res = l.validate(p);
-  if (res.pass) {
-    const alreadyDone = masteryMap[l.id] === 'mastered' || masteryMap[l.id] === 'proficient';
-    if (!alreadyDone) {
-      streak += 1;
-      const firstTryNoHints = skState.attempts === 1 && skState.hintsUsed === 0;
-      const earnedEP = firstTryNoHints ? l.ep : Math.round(l.ep * 0.75);
-      totalEP += earnedEP;
-      masteryMap[l.id] = firstTryNoHints ? 'mastered' : 'proficient';
-      fb.innerHTML = `<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950"><strong>✓ Skill ${firstTryNoHints ? 'Mastered' : 'Proficient'} (+${earnedEP} EP):</strong> ${res.msg}</div>`;
-    } else {
-      fb.innerHTML = `<div class="p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-950"><strong>✓ Verified Again:</strong> ${res.msg}</div>`;
-    }
-  } else {
-    streak = 0;
-    if (!masteryMap[l.id]) masteryMap[l.id] = 'attempted';
-    fb.innerHTML = `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-950"><strong>! Not Quite Yet:</strong> ${res.msg}</div>`;
-  }
-  saveStorage();
-  loadLesson(currentLessonIdx);
-  // Restore feedback panel after loadLesson resets it
-  if (res.pass) {
-    const firstTryNoHints = skState.attempts === 1 && skState.hintsUsed === 0;
-    fb.innerHTML = `<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950"><strong>✓ Skill ${firstTryNoHints ? 'Mastered' : 'Proficient'}:</strong> ${res.msg}</div>`;
-  } else {
-    fb.innerHTML = `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-950"><strong>! Not Quite Yet:</strong> ${res.msg}</div>`;
-  }
 };
 
 loadStorage();
