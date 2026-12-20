@@ -704,7 +704,8 @@ function recordAttempt(lesson, pass, submissionText, selectedIdx = null) {
   }
   saveStorage();
 }
-// --- AI Tutor & Debugger (Context-Aware of User's Completed Skills) ---function generateAIResponse(userQuestion) {
+// --- AI Tutor & Debugger (Context-Aware of User's Completed Skills) ---
+function generateAIResponse(userQuestion) {
   const lesson = curriculum[currentLessonIdx];
   const editor = document.getElementById('code-editor');
   const code = editor ? editor.value : '';
@@ -770,7 +771,8 @@ function openAITutor(autoPrompt = '') {
     appendAIMessage('ai', generateAIResponse(autoPrompt));
   }
 }
-// --- Common Templates Drawer ---function renderTemplatesList() {
+// --- Common Templates Drawer ---
+  function renderTemplatesList() {
   const list = document.getElementById('templates-list');
   if (!list) return;
   list.innerHTML = '';
