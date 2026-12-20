@@ -772,7 +772,7 @@ function openAITutor(autoPrompt = '') {
   }
 }
 // --- Common Templates Drawer ---
-  function renderTemplatesList() {
+function renderTemplatesList() {
   const list = document.getElementById('templates-list');
   if (!list) return;
   list.innerHTML = '';
