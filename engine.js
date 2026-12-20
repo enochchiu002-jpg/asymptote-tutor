@@ -1034,4 +1034,3 @@ setEl('confirm-reset-pass-btn', btn => {
 loadStorage();
 loadLesson(currentLessonIdx);
 
-
