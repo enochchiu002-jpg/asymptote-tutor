@@ -493,7 +493,9 @@ function getMasteryIcon(level) {
   return '<span class="w-5 h-5 rounded border border-slate-300 text-slate-400 flex items-center justify-center text-[10px] font-bold">○</span>';
 }
 function updateMasteryHeader() {
-  const gradable = curriculum.filter(c => c.type !== 'sandbox');
+  const list = window.curriculum || (typeof curriculum !== 'undefined' ? curriculum : []);
+  const gradable = list.filter(c => c.type !== 'sandbox');
+  if (gradable.length === 0) return;
   let pts = 0;
   let completedSkills = 0;
   gradable.forEach(c => {
@@ -507,15 +509,16 @@ function updateMasteryHeader() {
   setEl('mastery-bar', el => { el.style.width = `${pct}%`; });
   setEl('energy-points', el => { el.textContent = `${totalEP.toLocaleString()} EP`; });
   setEl('streak-count', el => { el.textContent = `${currentStreak}`; });
-  setEl('lesson-counter-badge', el => { el.textContent = `${currentLessonIdx + 1} / ${curriculum.length}`; });
+  setEl('lesson-counter-badge', el => { el.textContent = `${currentLessonIdx + 1} / ${list.length}`; });
 }
 function renderNav(filterText = '') {
   const nav = document.getElementById('lesson-nav');
-  if (!nav) return;
+  const list = window.curriculum || (typeof curriculum !== 'undefined' ? curriculum : []);
+  if (!nav || list.length === 0) return;
   nav.innerHTML = '';
   const q = filterText.trim().toLowerCase();
   let lastUnit = '';
-  curriculum.forEach((item, idx) => {
+  list.forEach((item, idx) => {
     if (q && !item.title.toLowerCase().includes(q) && !item.unit.toLowerCase().includes(q) && !item.badge.toLowerCase().includes(q)) return;
     if (item.unit !== lastUnit) {
       lastUnit = item.unit;
@@ -556,15 +559,23 @@ function renderAttemptHistory(lessonId) {
     listEl.appendChild(item);
   });
 }
+function getCurriculumList() {
+  return window.curriculum || (typeof curriculum !== 'undefined' ? curriculum : []);
+}
 function loadLesson(idx) {
-  if (idx < 0 || idx >= curriculum.length) idx = 0;
+  const list = getCurriculumList();
+  if (list.length === 0) {
+    setEl('lesson-title', el => { el.textContent = 'Check lessons.js: curriculum array not loaded yet.'; });
+    return;
+  }
+  if (idx < 0 || idx >= list.length) idx = 0;
   currentLessonIdx = idx;
   hintStep = 0;
   pendingQuizSelection = null;
   isRetryMode = false;
   saveStorage();
 
-  const lesson = curriculum[idx];
+  const lesson = list[idx];
   setEl('lesson-unit-tag', el => { el.textContent = lesson.unit; });
   setEl('lesson-badge', el => { el.textContent = lesson.badge; });
   setEl('lesson-title', el => { el.textContent = lesson.title; });
@@ -595,7 +606,7 @@ function loadLesson(idx) {
   setEl('hint-text', el => el.classList.add('hidden'));
   setEl('hint-btn', el => { el.textContent = `💡 Get a Step-by-Step Hint (0/${lesson.hints.length})`; });
   setEl('prev-btn', el => { el.disabled = idx === 0; });
-  setEl('next-btn', el => { el.disabled = idx === curriculum.length - 1; });
+  setEl('next-btn', el => { el.disabled = idx === list.length - 1; });
 
   const records = attemptHistory[lesson.id] || [];
   setEl('retry-btn', el => el.classList.toggle('hidden', records.length === 0));
@@ -704,13 +715,14 @@ function recordAttempt(lesson, pass, submissionText, selectedIdx = null) {
   }
   saveStorage();
 }
-// --- AI Tutor & Debugger (Context-Aware of User's Completed Skills) ---
-function generateAIResponse(userQuestion) {
-  const lesson = curriculum[currentLessonIdx];
+// --- AI Tutor & Debugger (Context-Aware of User's Completed Skills) ---function generateAIResponse(userQuestion) {
+  const list = getCurriculumList();
+  const lesson = list[currentLessonIdx];
+  if (!lesson) return 'Loading lesson context...';
   const editor = document.getElementById('code-editor');
   const code = editor ? editor.value : '';
   const parsed = parseAsymptote(code);
-  const completedNames = curriculum
+  const completedNames = list
     .filter(c => skillMastery[c.id] === 'mastered' || skillMastery[c.id] === 'proficient')
     .map(c => `${c.badge}: ${c.title}`);
 
@@ -771,8 +783,7 @@ function openAITutor(autoPrompt = '') {
     appendAIMessage('ai', generateAIResponse(autoPrompt));
   }
 }
-// --- Common Templates Drawer ---
-  function renderTemplatesList() {
+// --- Common Templates Drawer ---function renderTemplatesList() {
   const list = document.getElementById('templates-list');
   if (!list) return;
   list.innerHTML = '';
@@ -785,8 +796,9 @@ function openAITutor(autoPrompt = '') {
       </div>
       <pre class="bg-slate-900 text-slate-100 p-2.5 rounded-lg text-[11px] font-mono overflow-x-auto">${escapeHtml(tpl.code)}</pre>`;
     card.querySelector('.insert-tpl-btn').onclick = () => {
+      const cList = getCurriculumList();
       setEl('code-editor', ed => { ed.value = tpl.code; });
-      savedCodeMap[curriculum[currentLessonIdx].id] = tpl.code;
+      if (cList[currentLessonIdx]) savedCodeMap[cList[currentLessonIdx].id] = tpl.code;
       saveStorage();
       renderAsymptote(parseAsymptote(tpl.code));
       setEl('templates-modal', el => el.classList.add('hidden'));
@@ -797,7 +809,8 @@ function openAITutor(autoPrompt = '') {
 // --- Wire Up All Event Listeners Safely ---
 setEl('test-code-btn', btn => {
   btn.onclick = () => {
-    const lesson = curriculum[currentLessonIdx];
+    const lesson = getCurriculumList()[currentLessonIdx];
+    if (!lesson) return;
     const editor = document.getElementById('code-editor');
     const code = editor ? editor.value : '';
     savedCodeMap[lesson.id] = code;
@@ -816,7 +829,8 @@ setEl('test-code-btn', btn => {
 
 setEl('confirm-code-btn', btn => {
   btn.onclick = () => {
-    const lesson = curriculum[currentLessonIdx];
+    const lesson = getCurriculumList()[currentLessonIdx];
+    if (!lesson) return;
     const editor = document.getElementById('code-editor');
     const code = editor ? editor.value : '';
     savedCodeMap[lesson.id] = code;
@@ -849,8 +863,8 @@ setEl('confirm-code-btn', btn => {
 
 setEl('confirm-quiz-btn', btn => {
   btn.onclick = () => {
-    const lesson = curriculum[currentLessonIdx];
-    if (pendingQuizSelection === null) return;
+    const lesson = getCurriculumList()[currentLessonIdx];
+    if (!lesson || pendingQuizSelection === null) return;
     const opt = lesson.options[pendingQuizSelection];
     recordAttempt(lesson, opt.correct, `Choice ${String.fromCharCode(65 + pendingQuizSelection)}: ${opt.text}`, pendingQuizSelection);
     isRetryMode = false;
@@ -871,9 +885,9 @@ setEl('toggle-history-btn', btn => {
 
 setEl('hint-btn', btn => {
   btn.onclick = () => {
-    const lesson = curriculum[currentLessonIdx];
+    const lesson = getCurriculumList()[currentLessonIdx];
     const hintBox = document.getElementById('hint-text');
-    if (!hintBox) return;
+    if (!lesson || !hintBox) return;
     hintBox.classList.remove('hidden');
     hintStep = Math.min(hintStep + 1, lesson.hints.length);
     hintBox.innerHTML = lesson.hints.slice(0, hintStep).map((h, i) => `<div><strong>Hint ${i + 1}:</strong> ${h}</div>`).join('');
@@ -882,12 +896,13 @@ setEl('hint-btn', btn => {
 });
 
 setEl('prev-btn', btn => { btn.onclick = () => currentLessonIdx > 0 && loadLesson(currentLessonIdx - 1); });
-setEl('next-btn', btn => { btn.onclick = () => currentLessonIdx < curriculum.length - 1 && loadLesson(currentLessonIdx + 1); });
+setEl('next-btn', btn => { btn.onclick = () => currentLessonIdx < getCurriculumList().length - 1 && loadLesson(currentLessonIdx + 1); });
 setEl('curriculum-search', inp => { inp.oninput = (e) => renderNav(e.target.value); });
 
 setEl('reset-code-btn', btn => {
   btn.onclick = () => {
-    const l = curriculum[currentLessonIdx];
+    const l = getCurriculumList()[currentLessonIdx];
+    if (!l) return;
     setEl('code-editor', ed => { ed.value = l.starterCode; });
     delete savedCodeMap[l.id];
     saveStorage();
@@ -897,8 +912,8 @@ setEl('reset-code-btn', btn => {
 
 setEl('load-preset-btn', btn => {
   btn.onclick = () => {
-    const l = curriculum[currentLessonIdx];
-    if (l.presetCode) {
+    const l = getCurriculumList()[currentLessonIdx];
+    if (l && l.presetCode) {
       setEl('code-editor', ed => { ed.value = l.presetCode; });
       renderAsymptote(parseAsymptote(l.presetCode));
     }
@@ -1031,6 +1046,9 @@ setEl('confirm-reset-pass-btn', btn => {
   };
 });
 
-loadStorage();
-loadLesson(currentLessonIdx);
+window.addEventListener('DOMContentLoaded', () => {
+  loadStorage();
+  loadLesson(currentLessonIdx);
+});
+
 
