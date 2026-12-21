@@ -1,3 +1,4 @@
+function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 const coreLessons = [
   {
     id: 0, unit: 'Unit 1: Core AoPS Drawing', type: 'code', badge: 'Skill 1.1', title: 'The AoPS Canvas, Coordinates & Closed Polygons', ep: 100,
