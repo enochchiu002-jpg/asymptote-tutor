@@ -1051,4 +1051,3 @@ window.addEventListener('DOMContentLoaded', () => {
   loadLesson(currentLessonIdx);
 });
 
-
