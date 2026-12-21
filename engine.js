@@ -855,8 +855,8 @@ function runConfirmCode() {
   });
 }
 function bindAllUIEvents() {
-  setEl('test-code-btn', btn => { btn.onclick = runTestPreview; });
-  setEl('confirm-code-btn', btn => { btn.onclick = runConfirmCode; });
+  setEl('test-btn', btn => { btn.onclick = runTestPreview; });
+  setEl('run-btn', btn => { btn.onclick = runConfirmCode; });
 
   setEl('confirm-quiz-btn', btn => {
     btn.onclick = () => {
@@ -925,7 +925,7 @@ function bindAllUIEvents() {
   });
 
   setEl('templates-btn', btn => { btn.onclick = () => { renderTemplatesList(); setEl('templates-modal', el => el.classList.remove('hidden')); }; });
-  setEl('view-all-templates-btn', btn => { btn.onclick = () => { renderTemplatesList(); setEl('templates-modal', el => el.classList.remove('hidden')); }; });
+  setEl('open-templates-side-btn', btn => { btn.onclick = () => { renderTemplatesList(); setEl('templates-modal', el => el.classList.remove('hidden')); }; });
   setEl('close-templates-modal', btn => { btn.onclick = () => setEl('templates-modal', el => el.classList.add('hidden')); });
 
   document.querySelectorAll('.quick-tpl-btn').forEach(btn => {
@@ -939,8 +939,8 @@ function bindAllUIEvents() {
   });
 
   setEl('ai-tutor-btn', btn => { btn.onclick = () => openAITutor(''); });
-  setEl('ai-explain-btn', btn => { btn.onclick = () => openAITutor('Explain my current answer or any mistakes I made on this question.'); });
-  setEl('ai-debug-btn', btn => { btn.onclick = () => openAITutor('Debug my Asymptote code and check for syntax or geometry errors.'); });
+  setEl('explain-answer-ai-btn', btn => { btn.onclick = () => openAITutor('Explain my current answer or any mistakes I made on this question.'); });
+  setEl('debug-code-ai-btn', btn => { btn.onclick = () => openAITutor('Debug my Asymptote code and check for syntax or geometry errors.'); });
   setEl('close-ai-modal', btn => { btn.onclick = () => setEl('ai-modal', el => el.classList.add('hidden')); });
 
   document.querySelectorAll('.ai-quick-prompt').forEach(btn => {
@@ -1043,16 +1043,16 @@ function bindAllUIEvents() {
     };
   });
 }
-// Global click delegation fallback so buttons always respond even if DOM timing varies
+
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
-  if (btn.id === 'test-code-btn' && !btn.onclick) runTestPreview();
-  else if (btn.id === 'confirm-code-btn' && !btn.onclick) runConfirmCode();
+  if (btn.id === 'test-btn' && !btn.onclick) runTestPreview();
+  else if (btn.id === 'run-btn' && !btn.onclick) runConfirmCode();
   else if (btn.id === 'ai-tutor-btn' && !btn.onclick) openAITutor('');
-  else if (btn.id === 'ai-explain-btn' && !btn.onclick) openAITutor('Explain my current answer or any mistakes I made on this question.');
-  else if (btn.id === 'ai-debug-btn' && !btn.onclick) openAITutor('Debug my Asymptote code and check for syntax or geometry errors.');
-  else if ((btn.id === 'templates-btn' || btn.id === 'view-all-templates-btn') && !btn.onclick) {
+  else if (btn.id === 'explain-answer-ai-btn' && !btn.onclick) openAITutor('Explain my current answer or any mistakes I made on this question.');
+  else if (btn.id === 'debug-code-ai-btn' && !btn.onclick) openAITutor('Debug my Asymptote code and check for syntax or geometry errors.');
+  else if ((btn.id === 'templates-btn' || btn.id === 'open-templates-side-btn') && !btn.onclick) {
     renderTemplatesList();
     setEl('templates-modal', el => el.classList.remove('hidden'));
   }
