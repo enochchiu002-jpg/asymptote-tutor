@@ -492,8 +492,11 @@ function getMasteryIcon(level) {
   if (level === 'practiced') return '<span class="w-5 h-5 rounded bg-sky-100 text-sky-700 border border-sky-300 flex items-center justify-center text-[10px] font-bold" title="Practiced">★</span>';
   return '<span class="w-5 h-5 rounded border border-slate-300 text-slate-400 flex items-center justify-center text-[10px] font-bold">○</span>';
 }
+function getCurriculumList() {
+  return window.curriculum || (typeof curriculum !== 'undefined' ? curriculum : []);
+}
 function updateMasteryHeader() {
-  const list = window.curriculum || (typeof curriculum !== 'undefined' ? curriculum : []);
+  const list = getCurriculumList();
   const gradable = list.filter(c => c.type !== 'sandbox');
   if (gradable.length === 0) return;
   let pts = 0;
@@ -513,7 +516,7 @@ function updateMasteryHeader() {
 }
 function renderNav(filterText = '') {
   const nav = document.getElementById('lesson-nav');
-  const list = window.curriculum || (typeof curriculum !== 'undefined' ? curriculum : []);
+  const list = getCurriculumList();
   if (!nav || list.length === 0) return;
   nav.innerHTML = '';
   const q = filterText.trim().toLowerCase();
@@ -558,9 +561,6 @@ function renderAttemptHistory(lessonId) {
       <div class="mt-1 font-mono text-[11px] bg-white/80 p-1.5 rounded border border-slate-200/70 overflow-x-auto whitespace-pre-wrap">${escapeHtml(rec.submission || '')}</div>`;
     listEl.appendChild(item);
   });
-}
-function getCurriculumList() {
-  return window.curriculum || (typeof curriculum !== 'undefined' ? curriculum : []);
 }
 function loadLesson(idx) {
   const list = getCurriculumList();
@@ -715,7 +715,7 @@ function recordAttempt(lesson, pass, submissionText, selectedIdx = null) {
   }
   saveStorage();
 }
-// --- AI Tutor & Debugger (Context-Aware of User's Completed Skills) ---function generateAIResponse(userQuestion) {
+function generateAIResponse(userQuestion) {
   const list = getCurriculumList();
   const lesson = list[currentLessonIdx];
   if (!lesson) return 'Loading lesson context...';
@@ -783,7 +783,7 @@ function openAITutor(autoPrompt = '') {
     appendAIMessage('ai', generateAIResponse(autoPrompt));
   }
 }
-// --- Common Templates Drawer ---function renderTemplatesList() {
+function renderTemplatesList() {
   const list = document.getElementById('templates-list');
   if (!list) return;
   list.innerHTML = '';
@@ -806,7 +806,7 @@ function openAITutor(autoPrompt = '') {
     list.appendChild(card);
   });
 }
-// --- Wire Up All Event Listeners Safely ---
+
 setEl('test-code-btn', btn => {
   btn.onclick = () => {
     const lesson = getCurriculumList()[currentLessonIdx];
@@ -1050,4 +1050,5 @@ window.addEventListener('DOMContentLoaded', () => {
   loadStorage();
   loadLesson(currentLessonIdx);
 });
+
 
