@@ -623,7 +623,7 @@ function loadLesson(idx) {
     const initialCode = savedCodeMap[lesson.id] !== undefined ? savedCodeMap[lesson.id] : lesson.starterCode;
     if (editor) editor.value = initialCode;
     setEl('feedback-panel', el => {
-      el.innerHTML = `<p class="text-slate-600 text-xs">Click <strong>▶ Test / Preview Code</strong> to inspect your diagram freely, then click <strong>✓ Confirm Answer</strong> when ready to submit.</p>`;
+      el.innerHTML = `<p class="text-slate-600 text-xs">Click <strong>▶ Test / Preview Code</strong> (or press <strong>Ctrl+Enter</strong>) to preview, then click <strong>✓ Confirm Answer</strong> (or press <strong>Shift+Enter</strong>) to submit.</p>`;
     });
     renderAsymptote(parseAsymptote(initialCode));
   } else {
@@ -735,7 +735,7 @@ function generateAIResponse(userQuestion) {
     if (!check.pass) {
       reply += `📐 **Why Your Diagram Didn't Pass Yet:**\n• ${check.msg.replace(/<[^>]+>/g, '')}\n• **How to approach it:** ${lesson.hints[0].replace(/<[^>]+>/g, '')}\n\n`;
     } else {
-      reply += `✅ **Your Current Code Looks Great!**\n• ${check.msg.replace(/<[^>]+>/g, '')} You're ready to click **✓ Confirm Answer** to lock in your Mastery points!\n\n`;
+      reply += `✅ **Your Current Code Looks Great!**\n• ${check.msg.replace(/<[^>]+>/g, '')} You're ready to click **✓ Confirm Answer** (or press Shift+Enter) to lock in your Mastery points!\n\n`;
     }
   } else if (lesson.type === 'quiz') {
     const records = attemptHistory[lesson.id] || [];
@@ -752,31 +752,82 @@ function generateAIResponse(userQuestion) {
   if (userQuestion) {
     const q = userQuestion.toLowerCase();
     if (q.includes('import')) {
-      reply += `📦 **Import Guide:**\n• \`import geometry;\` → circumcircle(A,B,C), incircle(A,B,C)\n• \`import olympiad;\` → rightanglemark(B,A,C,8), anglemark(B,A,C,8)\n• \`import graph;\` → graph(f, a, b), xaxis(), yaxis()\n• \`import three;\` → 3D triples (x,y,z) and unitcube`;
+      reply += `📦 **Import Guide:**\n• import geometry; → circumcircle(A,B,C), incircle(A,B,C)\n• import olympiad; → rightanglemark(B,A,C,8), anglemark(B,A,C,8)\n• import graph; → graph(f, a, b), xaxis(), yaxis()\n• import three; → 3D triples (x,y,z) and unitcube`;
     } else if (q.includes('semicolon') || q.includes('error') || q.includes('debug')) {
-      reply += `🛠️ **Top 3 AoPS Debugging Checks:**\n1. Every command ends with \`;\`.\n2. Always include \`size(150);\` at line 1.\n3. Put \`filldraw(...)\` before \`draw(...)\` so shading doesn't cover your lines.`;
+      reply += `🛠️ **Top 3 AoPS Debugging Checks:**\n1. Every command ends with ;.\n2. Always include size(150); at line 1.\n3. Put filldraw(...) before draw(...) so shading doesn't cover your lines.`;
     } else {
-      reply += `💬 **Regarding your question ("${userQuestion}"):**\nFocus on breaking the diagram into steps: (1) set \`size(150);\`, (2) define your \`pair\` vertices, (3) shade closed paths with \`filldraw\`, and (4) draw outlines and \`dot("$A$", A, SW);\` labels last.`;
+      reply += `💬 **Regarding your question ("${userQuestion}"):**\nFocus on breaking the diagram into steps: (1) set size(150);, (2) define your pair vertices, (3) shade closed paths with filldraw, and (4) draw outlines and dot("$A$", A, SW); labels last.`;
     }
   }
   return reply;
 }
+function ensureAIModalExists() {
+  let modal = document.getElementById('ai-modal');
+  let chatBox = document.getElementById('ai-chat-messages');
+  if (modal && chatBox) return { modal, chatBox };
+
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'ai-modal';
+    modal.className = 'fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4';
+    modal.innerHTML = `
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-xl w-full overflow-hidden flex flex-col max-h-[85vh]">
+        <div class="px-5 py-3.5 bg-purple-50 border-b border-purple-200 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-purple-950">✨ AI Asymptote Tutor & Debugger (Free • Local)</h3>
+            <p class="text-xs text-purple-800">Calibrated to your learned skills & current problem</p>
+          </div>
+          <button type="button" id="close-ai-modal" class="text-slate-500 hover:text-slate-800 font-bold text-lg px-2">✕</button>
+        </div>
+        <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-2">
+          <button type="button" class="ai-quick-prompt bg-white border border-slate-300 hover:bg-purple-50 text-xs font-semibold px-3 py-1.5 rounded-lg">🐞 Debug My Current Code</button>
+          <button type="button" class="ai-quick-prompt bg-white border border-slate-300 hover:bg-purple-50 text-xs font-semibold px-3 py-1.5 rounded-lg">🔍 Explain My Mistake / Answer</button>
+          <button type="button" class="ai-quick-prompt bg-white border border-slate-300 hover:bg-purple-50 text-xs font-semibold px-3 py-1.5 rounded-lg">🧭 Guide Using My Learned Skills</button>
+        </div>
+        <div id="ai-chat-messages" class="p-4 space-y-3 overflow-y-auto flex-1 bg-slate-50/50 min-h-[220px]"></div>
+        <form id="ai-chat-form" class="p-3 bg-white border-t border-slate-200 flex gap-2">
+          <input id="ai-chat-input" type="text" placeholder="Ask a question about Asymptote or your code..." class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500" />
+          <button type="submit" class="bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs px-4 py-2 rounded-lg">Ask AI</button>
+        </form>
+      </div>`;
+    document.body.appendChild(modal);
+    modal.querySelector('#close-ai-modal').onclick = () => modal.classList.add('hidden');
+    modal.querySelectorAll('.ai-quick-prompt').forEach(btn => {
+      btn.onclick = () => {
+        const q = btn.textContent.trim();
+        appendAIMessage('user', q);
+        appendAIMessage('ai', generateAIResponse(q));
+      };
+    });
+    modal.querySelector('#ai-chat-form').onsubmit = (e) => {
+      e.preventDefault();
+      const inp = modal.querySelector('#ai-chat-input');
+      const q = inp.value.trim();
+      if (!q) return;
+      inp.value = '';
+      appendAIMessage('user', q);
+      appendAIMessage('ai', generateAIResponse(q));
+    };
+  }
+  chatBox = document.getElementById('ai-chat-messages');
+  return { modal, chatBox };
+}
 function appendAIMessage(role, text) {
-  const box = document.getElementById('ai-chat-messages');
-  if (!box) return;
+  const { chatBox } = ensureAIModalExists();
+  if (!chatBox) return;
   const div = document.createElement('div');
   div.className = role === 'user'
     ? 'ml-8 p-3 rounded-xl bg-indigo-600 text-white text-xs leading-relaxed whitespace-pre-wrap'
     : 'mr-4 p-3 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs leading-relaxed whitespace-pre-wrap shadow-sm';
   div.textContent = text;
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;
+  chatBox.appendChild(div);
+  chatBox.scrollTop = chatBox.scrollHeight;
 }
 function openAITutor(autoPrompt = '') {
-  setEl('ai-modal', el => el.classList.remove('hidden'));
-  const box = document.getElementById('ai-chat-messages');
-  if (box && box.children.length === 0) {
-    appendAIMessage('ai', "Hi! I'm your AoPS Asymptote AI Tutor. I track the skills you've mastered so far and can inspect your current code or quiz attempt. Ask me anything or tap a quick button below!");
+  const { modal, chatBox } = ensureAIModalExists();
+  modal.classList.remove('hidden');
+  if (chatBox && chatBox.children.length === 0) {
+    appendAIMessage('ai', "Hi! I'm your AoPS Asymptote AI Tutor (100% free & built-in). I track the skills you've mastered so far and inspect your current code or quiz attempt. Ask me anything or tap a quick button above!");
   }
   if (autoPrompt) {
     appendAIMessage('user', autoPrompt);
@@ -819,7 +870,7 @@ function runTestPreview() {
     if (parsed.errors.length > 0) {
       fb.innerHTML = `<div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 text-xs"><strong>Preview Syntax Error:</strong> ${parsed.errors[0]}</div>`;
     } else {
-      fb.innerHTML = `<div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs"><strong>▶ Preview Rendered!</strong> No points locked yet. Click <strong>✓ Confirm Answer</strong> when you are ready to submit.</div>`;
+      fb.innerHTML = `<div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs"><strong>▶ Preview Rendered!</strong> No points locked yet. Click <strong>✓ Confirm Answer</strong> (or press <strong>Shift+Enter</strong>) when ready.</div>`;
     }
   });
 }
@@ -854,20 +905,18 @@ function runConfirmCode() {
     }
   });
 }
+function runConfirmQuiz() {
+  const lesson = getCurriculumList()[currentLessonIdx];
+  if (!lesson || pendingQuizSelection === null) return;
+  const opt = lesson.options[pendingQuizSelection];
+  recordAttempt(lesson, opt.correct, `Choice ${String.fromCharCode(65 + pendingQuizSelection)}: ${opt.text}`, pendingQuizSelection);
+  isRetryMode = false;
+  loadLesson(currentLessonIdx);
+}
 function bindAllUIEvents() {
   setEl('test-btn', btn => { btn.onclick = runTestPreview; });
   setEl('run-btn', btn => { btn.onclick = runConfirmCode; });
-
-  setEl('confirm-quiz-btn', btn => {
-    btn.onclick = () => {
-      const lesson = getCurriculumList()[currentLessonIdx];
-      if (!lesson || pendingQuizSelection === null) return;
-      const opt = lesson.options[pendingQuizSelection];
-      recordAttempt(lesson, opt.correct, `Choice ${String.fromCharCode(65 + pendingQuizSelection)}: ${opt.text}`, pendingQuizSelection);
-      isRetryMode = false;
-      loadLesson(currentLessonIdx);
-    };
-  });
+  setEl('confirm-quiz-btn', btn => { btn.onclick = runConfirmQuiz; });
 
   setEl('retry-btn', btn => {
     btn.onclick = () => {
@@ -1043,16 +1092,49 @@ function bindAllUIEvents() {
     };
   });
 }
-
+// Keyboard Shortcuts: Ctrl+Enter (or Cmd+Enter) = Preview Code, Shift+Enter = Confirm Answer
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    const lesson = getCurriculumList()[currentLessonIdx];
+    if (lesson && (lesson.type === 'code' || lesson.type === 'sandbox')) {
+      e.preventDefault();
+      runTestPreview();
+    }
+  } else if (e.shiftKey && e.key === 'Enter') {
+    const lesson = getCurriculumList()[currentLessonIdx];
+    if (!lesson) return;
+    if (lesson.type === 'code' || lesson.type === 'sandbox') {
+      e.preventDefault();
+      runConfirmCode();
+    } else if (lesson.type === 'quiz' && pendingQuizSelection !== null) {
+      e.preventDefault();
+      runConfirmQuiz();
+    }
+  }
+});
+// Universal click delegation for AI Tutor, Templates, and Action buttons
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
-  if (btn.id === 'test-btn' && !btn.onclick) runTestPreview();
-  else if (btn.id === 'run-btn' && !btn.onclick) runConfirmCode();
-  else if (btn.id === 'ai-tutor-btn' && !btn.onclick) openAITutor('');
-  else if (btn.id === 'explain-answer-ai-btn' && !btn.onclick) openAITutor('Explain my current answer or any mistakes I made on this question.');
-  else if (btn.id === 'debug-code-ai-btn' && !btn.onclick) openAITutor('Debug my Asymptote code and check for syntax or geometry errors.');
-  else if ((btn.id === 'templates-btn' || btn.id === 'open-templates-side-btn') && !btn.onclick) {
+  const txt = btn.textContent.trim();
+  if (btn.id === 'test-btn') runTestPreview();
+  else if (btn.id === 'run-btn') runConfirmCode();
+  else if (btn.id === 'ai-tutor-btn') openAITutor('');
+  else if (btn.id === 'explain-answer-ai-btn') openAITutor('Explain my current answer or any mistakes I made on this question.');
+  else if (btn.id === 'debug-code-ai-btn') openAITutor('Debug my Asymptote code and check for syntax or geometry errors.');
+  else if (btn.classList.contains('ai-quick-prompt') || txt.includes('Debug My Current Code') || txt.includes('Explain My Mistake') || txt.includes('Guide Using My Learned')) {
+    appendAIMessage('user', txt);
+    appendAIMessage('ai', generateAIResponse(txt));
+  } else if (txt === 'Ask AI' && btn.type === 'submit') {
+    e.preventDefault();
+    const inp = document.getElementById('ai-chat-input') || btn.closest('form')?.querySelector('input');
+    const q = inp ? inp.value.trim() : '';
+    if (q) {
+      inp.value = '';
+      appendAIMessage('user', q);
+      appendAIMessage('ai', generateAIResponse(q));
+    }
+  } else if (btn.id === 'templates-btn' || btn.id === 'open-templates-side-btn') {
     renderTemplatesList();
     setEl('templates-modal', el => el.classList.remove('hidden'));
   }
