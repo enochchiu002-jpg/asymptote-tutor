@@ -1,3 +1,5 @@
+# engine.js (Full Corrected Code)
+
 const colorMap = {
   red: '#ef4444', blue: '#2563eb', green: '#16a34a', heavygreen: '#15803d',
   yellow: '#fef08a', lightblue: '#bfdbfe', lightred: '#fecaca', lightgreen: '#bbf7d0',
@@ -806,249 +808,266 @@ function renderTemplatesList() {
     list.appendChild(card);
   });
 }
+function runTestPreview() {
+  const lesson = getCurriculumList()[currentLessonIdx];
+  if (!lesson) return;
+  const editor = document.getElementById('code-editor');
+  const code = editor ? editor.value : '';
+  savedCodeMap[lesson.id] = code;
+  saveStorage();
+  const parsed = parseAsymptote(code);
+  renderAsymptote(parsed);
+  setEl('feedback-panel', fb => {
+    if (parsed.errors.length > 0) {
+      fb.innerHTML = `<div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 text-xs"><strong>Preview Syntax Error:</strong> ${parsed.errors[0]}</div>`;
+    } else {
+      fb.innerHTML = `<div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs"><strong>▶ Preview Rendered!</strong> No points locked yet. Click <strong>✓ Confirm Answer</strong> when you are ready to submit.</div>`;
+    }
+  });
+}
+function runConfirmCode() {
+  const lesson = getCurriculumList()[currentLessonIdx];
+  if (!lesson) return;
+  const editor = document.getElementById('code-editor');
+  const code = editor ? editor.value : '';
+  savedCodeMap[lesson.id] = code;
+  const parsed = parseAsymptote(code);
+  renderAsymptote(parsed);
 
-setEl('test-code-btn', btn => {
-  btn.onclick = () => {
-    const lesson = getCurriculumList()[currentLessonIdx];
-    if (!lesson) return;
-    const editor = document.getElementById('code-editor');
-    const code = editor ? editor.value : '';
-    savedCodeMap[lesson.id] = code;
-    saveStorage();
-    const parsed = parseAsymptote(code);
-    renderAsymptote(parsed);
+  if (lesson.type === 'sandbox') {
+    recordAttempt(lesson, true, code);
+    renderAttemptHistory(lesson.id);
+    setEl('retry-btn', el => el.classList.remove('hidden'));
     setEl('feedback-panel', fb => {
-      if (parsed.errors.length > 0) {
-        fb.innerHTML = `<div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 text-xs"><strong>Preview Syntax Error:</strong> ${parsed.errors[0]}</div>`;
-      } else {
-        fb.innerHTML = `<div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs"><strong>▶ Preview Rendered!</strong> No points locked yet. Click <strong>✓ Confirm Answer</strong> when you are ready to submit.</div>`;
-      }
+      fb.innerHTML = `<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><strong>✓ Snapshot Saved!</strong> Your custom Asymptote diagram has been saved to Attempt History.</div>`;
     });
-  };
-});
+    return;
+  }
 
-setEl('confirm-code-btn', btn => {
-  btn.onclick = () => {
-    const lesson = getCurriculumList()[currentLessonIdx];
-    if (!lesson) return;
-    const editor = document.getElementById('code-editor');
-    const code = editor ? editor.value : '';
-    savedCodeMap[lesson.id] = code;
-    const parsed = parseAsymptote(code);
-    renderAsymptote(parsed);
-
-    if (lesson.type === 'sandbox') {
-      recordAttempt(lesson, true, code);
-      renderAttemptHistory(lesson.id);
-      setEl('retry-btn', el => el.classList.remove('hidden'));
-      setEl('feedback-panel', fb => {
-        fb.innerHTML = `<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><strong>✓ Snapshot Saved!</strong> Your custom Asymptote diagram has been saved to Attempt History.</div>`;
-      });
-      return;
+  const res = lesson.validate(parsed);
+  recordAttempt(lesson, res.pass, code);
+  isRetryMode = false;
+  loadLesson(currentLessonIdx);
+  setEl('feedback-panel', fbAfter => {
+    if (res.pass) {
+      fbAfter.innerHTML = `<div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><strong>✓ Confirmed & Passed (+${lesson.ep} EP)!</strong> ${res.msg}</div>`;
+    } else {
+      fbAfter.innerHTML = `<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs"><strong>✕ Confirmed — Not Quite Yet:</strong> ${res.msg} (Click <strong>✨ Ask AI to Explain</strong> or <strong>↻ Retry Question</strong>!)</div>`;
     }
+  });
+}
+function bindAllUIEvents() {
+  setEl('test-code-btn', btn => { btn.onclick = runTestPreview; });
+  setEl('confirm-code-btn', btn => { btn.onclick = runConfirmCode; });
 
-    const res = lesson.validate(parsed);
-    recordAttempt(lesson, res.pass, code);
-    isRetryMode = false;
-    loadLesson(currentLessonIdx);
-    setEl('feedback-panel', fbAfter => {
-      if (res.pass) {
-        fbAfter.innerHTML = `<div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><strong>✓ Confirmed & Passed (+${lesson.ep} EP)!</strong> ${res.msg}</div>`;
-      } else {
-        fbAfter.innerHTML = `<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs"><strong>✕ Confirmed — Not Quite Yet:</strong> ${res.msg} (Click <strong>✨ Ask AI to Explain</strong> or <strong>↻ Retry Question</strong>!)</div>`;
+  setEl('confirm-quiz-btn', btn => {
+    btn.onclick = () => {
+      const lesson = getCurriculumList()[currentLessonIdx];
+      if (!lesson || pendingQuizSelection === null) return;
+      const opt = lesson.options[pendingQuizSelection];
+      recordAttempt(lesson, opt.correct, `Choice ${String.fromCharCode(65 + pendingQuizSelection)}: ${opt.text}`, pendingQuizSelection);
+      isRetryMode = false;
+      loadLesson(currentLessonIdx);
+    };
+  });
+
+  setEl('retry-btn', btn => {
+    btn.onclick = () => {
+      isRetryMode = true;
+      loadLesson(currentLessonIdx);
+    };
+  });
+
+  setEl('toggle-history-btn', btn => {
+    btn.onclick = () => setEl('attempt-history-list', el => el.classList.toggle('hidden'));
+  });
+
+  setEl('hint-btn', btn => {
+    btn.onclick = () => {
+      const lesson = getCurriculumList()[currentLessonIdx];
+      const hintBox = document.getElementById('hint-text');
+      if (!lesson || !hintBox) return;
+      hintBox.classList.remove('hidden');
+      hintStep = Math.min(hintStep + 1, lesson.hints.length);
+      hintBox.innerHTML = lesson.hints.slice(0, hintStep).map((h, i) => `<div><strong>Hint ${i + 1}:</strong> ${h}</div>`).join('');
+      btn.textContent = hintStep < lesson.hints.length ? `💡 Next Hint (${hintStep}/${lesson.hints.length})` : '💡 All Hints Shown';
+    };
+  });
+
+  setEl('prev-btn', btn => { btn.onclick = () => currentLessonIdx > 0 && loadLesson(currentLessonIdx - 1); });
+  setEl('next-btn', btn => { btn.onclick = () => currentLessonIdx < getCurriculumList().length - 1 && loadLesson(currentLessonIdx + 1); });
+  setEl('curriculum-search', inp => { inp.oninput = (e) => renderNav(e.target.value); });
+
+  setEl('reset-code-btn', btn => {
+    btn.onclick = () => {
+      const l = getCurriculumList()[currentLessonIdx];
+      if (!l) return;
+      setEl('code-editor', ed => { ed.value = l.starterCode; });
+      delete savedCodeMap[l.id];
+      saveStorage();
+      renderAsymptote(parseAsymptote(l.starterCode));
+    };
+  });
+
+  setEl('load-preset-btn', btn => {
+    btn.onclick = () => {
+      const l = getCurriculumList()[currentLessonIdx];
+      if (l && l.presetCode) {
+        setEl('code-editor', ed => { ed.value = l.presetCode; });
+        renderAsymptote(parseAsymptote(l.presetCode));
       }
-    });
-  };
+    };
+  });
+
+  setEl('toggle-grid', inp => {
+    inp.onchange = () => {
+      const ed = document.getElementById('code-editor');
+      renderAsymptote(parseAsymptote(ed ? ed.value : ''));
+    };
+  });
+
+  setEl('templates-btn', btn => { btn.onclick = () => { renderTemplatesList(); setEl('templates-modal', el => el.classList.remove('hidden')); }; });
+  setEl('view-all-templates-btn', btn => { btn.onclick = () => { renderTemplatesList(); setEl('templates-modal', el => el.classList.remove('hidden')); }; });
+  setEl('close-templates-modal', btn => { btn.onclick = () => setEl('templates-modal', el => el.classList.add('hidden')); });
+
+  document.querySelectorAll('.quick-tpl-btn').forEach(btn => {
+    btn.onclick = () => {
+      const tpl = commonTemplates.find(t => t.id === btn.dataset.tpl);
+      if (tpl) {
+        setEl('code-editor', ed => { ed.value = tpl.code; });
+        renderAsymptote(parseAsymptote(tpl.code));
+      }
+    };
+  });
+
+  setEl('ai-tutor-btn', btn => { btn.onclick = () => openAITutor(''); });
+  setEl('ai-explain-btn', btn => { btn.onclick = () => openAITutor('Explain my current answer or any mistakes I made on this question.'); });
+  setEl('ai-debug-btn', btn => { btn.onclick = () => openAITutor('Debug my Asymptote code and check for syntax or geometry errors.'); });
+  setEl('close-ai-modal', btn => { btn.onclick = () => setEl('ai-modal', el => el.classList.add('hidden')); });
+
+  document.querySelectorAll('.ai-quick-prompt').forEach(btn => {
+    btn.onclick = () => {
+      const q = btn.textContent.trim();
+      appendAIMessage('user', q);
+      appendAIMessage('ai', generateAIResponse(q));
+    };
+  });
+
+  setEl('ai-chat-form', form => {
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('ai-chat-input');
+      const q = inp ? inp.value.trim() : '';
+      if (!q) return;
+      inp.value = '';
+      appendAIMessage('user', q);
+      appendAIMessage('ai', generateAIResponse(q));
+    };
+  });
+
+  setEl('account-btn', btn => { btn.onclick = () => { setAuthMode('signin'); renderAccountList(); setEl('account-modal', el => el.classList.remove('hidden')); }; });
+  setEl('mode-signin-btn', btn => { btn.onclick = () => setAuthMode('signin'); });
+  setEl('mode-signup-btn', btn => { btn.onclick = () => setAuthMode('signup'); });
+  setEl('switch-mode-link', btn => { btn.onclick = () => setAuthMode(authMode === 'signin' ? 'signup' : 'signin'); });
+  setEl('close-account-modal', btn => { btn.onclick = () => setEl('account-modal', el => el.classList.add('hidden')); });
+
+  document.querySelectorAll('.auth-tab-btn').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.auth-tab-btn').forEach(x => { x.className = 'auth-tab-btn py-1.5 rounded-lg text-slate-600'; });
+      b.className = 'auth-tab-btn py-1.5 rounded-lg bg-white text-slate-900 shadow-sm';
+      document.querySelectorAll('.auth-tab-panel').forEach(p => p.classList.add('hidden'));
+      setEl(`auth-form-${b.dataset.authTab}`, p => p.classList.remove('hidden'));
+    };
+  });
+
+  setEl('auth-form-username', form => {
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const u = document.getElementById('input-username').value.trim(), p = document.getElementById('input-username-pass').value;
+      if (!u || p.length < 4) return showAccountError('Enter username and password (min 4 chars).');
+      const id = `user:${u.toLowerCase()}`;
+      if (authMode === 'signin') signInExistingAccount({ id, password: p });
+      else {
+        if (p !== document.getElementById('input-username-pass-confirm').value) return showAccountError('Passwords do not match.');
+        signUpNewAccount({ id, displayName: u, provider: 'Username', password: p, securityWord: document.getElementById('input-username-hint').value.trim() });
+      }
+    };
+  });
+
+  setEl('auth-form-email', form => {
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const em = document.getElementById('input-email').value.trim().toLowerCase(), p = document.getElementById('input-email-pass').value;
+      if (!em.includes('@') || p.length < 4) return showAccountError('Enter email and password (min 4 chars).');
+      const id = `email:${em}`;
+      if (authMode === 'signin') signInExistingAccount({ id, password: p });
+      else {
+        if (p !== document.getElementById('input-email-pass-confirm').value) return showAccountError('Passwords do not match.');
+        signUpNewAccount({ id, displayName: em, provider: 'Email', password: p, securityWord: document.getElementById('input-email-hint').value.trim() });
+      }
+    };
+  });
+
+  setEl('auth-form-phone', form => {
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const ph = `${document.getElementById('input-phone-code').value} ${document.getElementById('input-phone').value.replace(/[^\d]/g, '')}`, p = document.getElementById('input-phone-pass').value;
+      if (ph.length < 8 || p.length < 4) return showAccountError('Enter phone and password (min 4 chars).');
+      const id = `phone:${ph}`;
+      if (authMode === 'signin') signInExistingAccount({ id, password: p });
+      else {
+        if (p !== document.getElementById('input-phone-pass-confirm').value) return showAccountError('Passwords do not match.');
+        signUpNewAccount({ id, displayName: ph, provider: 'Phone', password: p, securityWord: document.getElementById('input-phone-hint').value.trim() });
+      }
+    };
+  });
+
+  document.querySelectorAll('.forgot-pass-trigger').forEach(b => {
+    b.onclick = () => {
+      const pr = b.dataset.provider;
+      const id = pr === 'username' ? `user:${document.getElementById('input-username').value.trim().toLowerCase()}` : pr === 'email' ? `email:${document.getElementById('input-email').value.trim().toLowerCase()}` : `phone:${document.getElementById('input-phone-code').value} ${document.getElementById('input-phone').value.replace(/[^\d]/g, '')}`;
+      if (!accountsStore[id]) return showAccountError('Enter your registered account first.');
+      pendingResetAccountId = id;
+      setEl('forgot-account-label', el => { el.textContent = `Resetting: ${accountsStore[id].displayName}`; });
+      setEl('forgot-security-group', el => el.classList.toggle('hidden', !accountsStore[id].securityWord));
+      setEl('forgot-pass-drawer', el => el.classList.remove('hidden'));
+    };
+  });
+
+  setEl('close-forgot-drawer', btn => { btn.onclick = () => setEl('forgot-pass-drawer', el => el.classList.add('hidden')); });
+  setEl('confirm-reset-pass-btn', btn => {
+    btn.onclick = () => {
+      const a = accountsStore[pendingResetAccountId], np = document.getElementById('forgot-new-pass').value;
+      if (!a || np.length < 4) return showAccountError('New password must be at least 4 chars.');
+      if (a.securityWord && document.getElementById('forgot-security-input').value.trim().toLowerCase() !== a.securityWord.toLowerCase()) return showAccountError('Security word does not match.');
+      a.password = np;
+      signInExistingAccount({ id: a.id, password: np });
+    };
+  });
+}
+// Global click delegation fallback so buttons always respond even if DOM timing varies
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  if (btn.id === 'test-code-btn' && !btn.onclick) runTestPreview();
+  else if (btn.id === 'confirm-code-btn' && !btn.onclick) runConfirmCode();
+  else if (btn.id === 'ai-tutor-btn' && !btn.onclick) openAITutor('');
+  else if (btn.id === 'ai-explain-btn' && !btn.onclick) openAITutor('Explain my current answer or any mistakes I made on this question.');
+  else if (btn.id === 'ai-debug-btn' && !btn.onclick) openAITutor('Debug my Asymptote code and check for syntax or geometry errors.');
+  else if ((btn.id === 'templates-btn' || btn.id === 'view-all-templates-btn') && !btn.onclick) {
+    renderTemplatesList();
+    setEl('templates-modal', el => el.classList.remove('hidden'));
+  }
 });
-
-setEl('confirm-quiz-btn', btn => {
-  btn.onclick = () => {
-    const lesson = getCurriculumList()[currentLessonIdx];
-    if (!lesson || pendingQuizSelection === null) return;
-    const opt = lesson.options[pendingQuizSelection];
-    recordAttempt(lesson, opt.correct, `Choice ${String.fromCharCode(65 + pendingQuizSelection)}: ${opt.text}`, pendingQuizSelection);
-    isRetryMode = false;
-    loadLesson(currentLessonIdx);
-  };
-});
-
-setEl('retry-btn', btn => {
-  btn.onclick = () => {
-    isRetryMode = true;
-    loadLesson(currentLessonIdx);
-  };
-});
-
-setEl('toggle-history-btn', btn => {
-  btn.onclick = () => setEl('attempt-history-list', el => el.classList.toggle('hidden'));
-});
-
-setEl('hint-btn', btn => {
-  btn.onclick = () => {
-    const lesson = getCurriculumList()[currentLessonIdx];
-    const hintBox = document.getElementById('hint-text');
-    if (!lesson || !hintBox) return;
-    hintBox.classList.remove('hidden');
-    hintStep = Math.min(hintStep + 1, lesson.hints.length);
-    hintBox.innerHTML = lesson.hints.slice(0, hintStep).map((h, i) => `<div><strong>Hint ${i + 1}:</strong> ${h}</div>`).join('');
-    btn.textContent = hintStep < lesson.hints.length ? `💡 Next Hint (${hintStep}/${lesson.hints.length})` : '💡 All Hints Shown';
-  };
-});
-
-setEl('prev-btn', btn => { btn.onclick = () => currentLessonIdx > 0 && loadLesson(currentLessonIdx - 1); });
-setEl('next-btn', btn => { btn.onclick = () => currentLessonIdx < getCurriculumList().length - 1 && loadLesson(currentLessonIdx + 1); });
-setEl('curriculum-search', inp => { inp.oninput = (e) => renderNav(e.target.value); });
-
-setEl('reset-code-btn', btn => {
-  btn.onclick = () => {
-    const l = getCurriculumList()[currentLessonIdx];
-    if (!l) return;
-    setEl('code-editor', ed => { ed.value = l.starterCode; });
-    delete savedCodeMap[l.id];
-    saveStorage();
-    renderAsymptote(parseAsymptote(l.starterCode));
-  };
-});
-
-setEl('load-preset-btn', btn => {
-  btn.onclick = () => {
-    const l = getCurriculumList()[currentLessonIdx];
-    if (l && l.presetCode) {
-      setEl('code-editor', ed => { ed.value = l.presetCode; });
-      renderAsymptote(parseAsymptote(l.presetCode));
-    }
-  };
-});
-
-setEl('toggle-grid', inp => {
-  inp.onchange = () => {
-    const ed = document.getElementById('code-editor');
-    renderAsymptote(parseAsymptote(ed ? ed.value : ''));
-  };
-});
-
-setEl('templates-btn', btn => { btn.onclick = () => { renderTemplatesList(); setEl('templates-modal', el => el.classList.remove('hidden')); }; });
-setEl('view-all-templates-btn', btn => { btn.onclick = () => { renderTemplatesList(); setEl('templates-modal', el => el.classList.remove('hidden')); }; });
-setEl('close-templates-modal', btn => { btn.onclick = () => setEl('templates-modal', el => el.classList.add('hidden')); });
-
-document.querySelectorAll('.quick-tpl-btn').forEach(btn => {
-  btn.onclick = () => {
-    const tpl = commonTemplates.find(t => t.id === btn.dataset.tpl);
-    if (tpl) {
-      setEl('code-editor', ed => { ed.value = tpl.code; });
-      renderAsymptote(parseAsymptote(tpl.code));
-    }
-  };
-});
-
-setEl('ai-tutor-btn', btn => { btn.onclick = () => openAITutor(''); });
-setEl('ai-explain-btn', btn => { btn.onclick = () => openAITutor('Explain my current answer or any mistakes I made on this question.'); });
-setEl('ai-debug-btn', btn => { btn.onclick = () => openAITutor('Debug my Asymptote code and check for syntax or geometry errors.'); });
-setEl('close-ai-modal', btn => { btn.onclick = () => setEl('ai-modal', el => el.classList.add('hidden')); });
-
-document.querySelectorAll('.ai-quick-prompt').forEach(btn => {
-  btn.onclick = () => {
-    const q = btn.textContent.trim();
-    appendAIMessage('user', q);
-    appendAIMessage('ai', generateAIResponse(q));
-  };
-});
-
-setEl('ai-chat-form', form => {
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    const inp = document.getElementById('ai-chat-input');
-    const q = inp ? inp.value.trim() : '';
-    if (!q) return;
-    inp.value = '';
-    appendAIMessage('user', q);
-    appendAIMessage('ai', generateAIResponse(q));
-  };
-});
-
-setEl('account-btn', btn => { btn.onclick = () => { setAuthMode('signin'); renderAccountList(); setEl('account-modal', el => el.classList.remove('hidden')); }; });
-setEl('mode-signin-btn', btn => { btn.onclick = () => setAuthMode('signin'); });
-setEl('mode-signup-btn', btn => { btn.onclick = () => setAuthMode('signup'); });
-setEl('switch-mode-link', btn => { btn.onclick = () => setAuthMode(authMode === 'signin' ? 'signup' : 'signin'); });
-setEl('close-account-modal', btn => { btn.onclick = () => setEl('account-modal', el => el.classList.add('hidden')); });
-
-document.querySelectorAll('.auth-tab-btn').forEach(b => {
-  b.onclick = () => {
-    document.querySelectorAll('.auth-tab-btn').forEach(x => { x.className = 'auth-tab-btn py-1.5 rounded-lg text-slate-600'; });
-    b.className = 'auth-tab-btn py-1.5 rounded-lg bg-white text-slate-900 shadow-sm';
-    document.querySelectorAll('.auth-tab-panel').forEach(p => p.classList.add('hidden'));
-    setEl(`auth-form-${b.dataset.authTab}`, p => p.classList.remove('hidden'));
-  };
-});
-
-setEl('auth-form-username', form => {
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    const u = document.getElementById('input-username').value.trim(), p = document.getElementById('input-username-pass').value;
-    if (!u || p.length < 4) return showAccountError('Enter username and password (min 4 chars).');
-    const id = `user:${u.toLowerCase()}`;
-    if (authMode === 'signin') signInExistingAccount({ id, password: p });
-    else {
-      if (p !== document.getElementById('input-username-pass-confirm').value) return showAccountError('Passwords do not match.');
-      signUpNewAccount({ id, displayName: u, provider: 'Username', password: p, securityWord: document.getElementById('input-username-hint').value.trim() });
-    }
-  };
-});
-
-setEl('auth-form-email', form => {
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    const em = document.getElementById('input-email').value.trim().toLowerCase(), p = document.getElementById('input-email-pass').value;
-    if (!em.includes('@') || p.length < 4) return showAccountError('Enter email and password (min 4 chars).');
-    const id = `email:${em}`;
-    if (authMode === 'signin') signInExistingAccount({ id, password: p });
-    else {
-      if (p !== document.getElementById('input-email-pass-confirm').value) return showAccountError('Passwords do not match.');
-      signUpNewAccount({ id, displayName: em, provider: 'Email', password: p, securityWord: document.getElementById('input-email-hint').value.trim() });
-    }
-  };
-});
-
-setEl('auth-form-phone', form => {
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    const ph = `${document.getElementById('input-phone-code').value} ${document.getElementById('input-phone').value.replace(/[^\d]/g, '')}`, p = document.getElementById('input-phone-pass').value;
-    if (ph.length < 8 || p.length < 4) return showAccountError('Enter phone and password (min 4 chars).');
-    const id = `phone:${ph}`;
-    if (authMode === 'signin') signInExistingAccount({ id, password: p });
-    else {
-      if (p !== document.getElementById('input-phone-pass-confirm').value) return showAccountError('Passwords do not match.');
-      signUpNewAccount({ id, displayName: ph, provider: 'Phone', password: p, securityWord: document.getElementById('input-phone-hint').value.trim() });
-    }
-  };
-});
-
-document.querySelectorAll('.forgot-pass-trigger').forEach(b => {
-  b.onclick = () => {
-    const pr = b.dataset.provider;
-    const id = pr === 'username' ? `user:${document.getElementById('input-username').value.trim().toLowerCase()}` : pr === 'email' ? `email:${document.getElementById('input-email').value.trim().toLowerCase()}` : `phone:${document.getElementById('input-phone-code').value} ${document.getElementById('input-phone').value.replace(/[^\d]/g, '')}`;
-    if (!accountsStore[id]) return showAccountError('Enter your registered account first.');
-    pendingResetAccountId = id;
-    setEl('forgot-account-label', el => { el.textContent = `Resetting: ${accountsStore[id].displayName}`; });
-    setEl('forgot-security-group', el => el.classList.toggle('hidden', !accountsStore[id].securityWord));
-    setEl('forgot-pass-drawer', el => el.classList.remove('hidden'));
-  };
-});
-
-setEl('close-forgot-drawer', btn => { btn.onclick = () => setEl('forgot-pass-drawer', el => el.classList.add('hidden')); });
-setEl('confirm-reset-pass-btn', btn => {
-  btn.onclick = () => {
-    const a = accountsStore[pendingResetAccountId], np = document.getElementById('forgot-new-pass').value;
-    if (!a || np.length < 4) return showAccountError('New password must be at least 4 chars.');
-    if (a.securityWord && document.getElementById('forgot-security-input').value.trim().toLowerCase() !== a.securityWord.toLowerCase()) return showAccountError('Security word does not match.');
-    a.password = np;
-    signInExistingAccount({ id: a.id, password: np });
-  };
-});
-
-window.addEventListener('DOMContentLoaded', () => {
+function initApp() {
+  bindAllUIEvents();
   loadStorage();
   loadLesson(currentLessonIdx);
-});
+}
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}
 
 
