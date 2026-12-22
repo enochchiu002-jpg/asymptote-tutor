@@ -270,25 +270,139 @@ unitSpecs.forEach((uObj) => {
     }
   });
 });
-while (coreLessons.length + generatedLessons.length < 100) {
+const uniqueCapstoneDrills = [
+  {
+    title: 'AMC Geometry Drill: Concentric Annulus Rings',
+    content: '<p>Concentric circles appear constantly in AMC area-difference problems. Construct two concentric circles sharing the origin <code>(0,0)</code> with distinct styling.</p>',
+    prompt: 'Draw two concentric circles centered at <code>(0,0)</code>: an inner circle of <strong>radius 2</strong> (<code>red + dashed</code>) and an outer circle of <strong>radius 5</strong> (<code>blue</code>).',
+    hints: ['Use <code>draw(circle((0,0), 2), red + dashed);</code> for the inner circle.', 'Add <code>draw(circle((0,0), 5), blue);</code> for the outer circle.'],
+    validate: (p) => {
+      if (p.errors.length) return { pass: false, msg: p.errors[0] };
+      const r2 = p.circles.some(c => Math.abs(c.r - 2) < 0.05);
+      const r5 = p.circles.some(c => Math.abs(c.r - 5) < 0.05);
+      if (!r2 || !r5) return { pass: false, msg: 'Include both a circle of radius 2 and a circle of radius 5 at (0,0).' };
+      return { pass: true, msg: 'Concentric annulus rings verified!' };
+    }
+  },
+  {
+    title: 'AMC Geometry Drill: Inscribed Diamond & Circumcircle',
+    content: '<p>A square rotated 45° inscribed in a circle of radius 4 has vertices at <code>(4,0)</code>, <code>(0,4)</code>, <code>(-4,0)</code>, and <code>(0,-4)</code>.</p>',
+    prompt: 'Draw <code>circle((0,0), 4)</code> and shade the inscribed diamond <code>(4,0)--(0,4)--(-4,0)--(0,-4)--cycle</code> in <code>yellow</code> with a <code>black</code> border.',
+    hints: ['Use <code>filldraw((4,0)--(0,4)--(-4,0)--(0,-4)--cycle, yellow, black);</code> first.', 'Then draw <code>draw(circle((0,0), 4));</code> around it.'],
+    validate: (p) => {
+      if (p.errors.length) return { pass: false, msg: p.errors[0] };
+      if (!p.circles.some(c => Math.abs(c.r - 4) < 0.05)) return { pass: false, msg: 'Draw <code>circle((0,0), 4)</code>.' };
+      if (!p.paths.some(x => x.closed && x.fillColor && x.points.length === 4)) return { pass: false, msg: 'Use <code>filldraw</code> on the 4-vertex diamond.' };
+      return { pass: true, msg: 'Inscribed diamond & circumcircle verified!' };
+    }
+  },
+  {
+    title: 'AIME Geometry Drill: Regular Hexagon via Polar Rays',
+    content: '<p>Using polar coordinates <code>r*dir(theta)</code> at multiples of 60°, you can construct an exact regular hexagon without square roots.</p>',
+    prompt: 'Draw a closed regular hexagon of radius 4 using <code>4*dir(0)--4*dir(60)--4*dir(120)--4*dir(180)--4*dir(240)--4*dir(300)--cycle</code> in <code>heavygreen</code>.',
+    hints: ['Connect all 6 vertices <code>4*dir(0)</code> through <code>4*dir(300)</code> with <code>--</code> and close with <code>--cycle</code>.', 'Pass <code>heavygreen</code> as the second argument to <code>draw(..., heavygreen);</code>.'],
+    validate: (p) => {
+      if (p.errors.length) return { pass: false, msg: p.errors[0] };
+      if (!p.paths.some(x => x.closed && x.points.length === 6)) return { pass: false, msg: 'Draw a closed 6-sided regular hexagon using <code>--cycle</code>.' };
+      return { pass: true, msg: 'Exact polar regular hexagon constructed!' };
+    }
+  },
+  {
+    title: 'AIME Geometry Drill: 60° Circular Sector Wedge',
+    content: '<p>Circular sectors appear in probability and shaded-area contest problems. Chain the center <code>(0,0)</code> with an <code>arc</code> and <code>--cycle</code>.</p>',
+    prompt: 'Shade a 60° circular sector of radius 4 centered at <code>(0,0)</code> using <code>filldraw((0,0)--arc((0,0), 4, 0, 60)--cycle, lightblue, blue);</code>.',
+    hints: ['Start the path at <code>(0,0)</code>, connect to <code>arc((0,0), 4, 0, 60)</code>, and close with <code>--cycle</code>.', 'Use <code>filldraw(..., lightblue, blue);</code>.'],
+    validate: (p) => {
+      if (p.errors.length) return { pass: false, msg: p.errors[0] };
+      if (!p.paths.some(x => x.closed && x.fillColor && x.points.length >= 10)) return { pass: false, msg: 'Use <code>filldraw((0,0)--arc((0,0), 4, 0, 60)--cycle, lightblue, blue);</code>.' };
+      return { pass: true, msg: '60° circular sector shaded cleanly!' };
+    }
+  },
+  {
+    title: 'Olympiad Drill: Cevian Intersection Point',
+    content: '<p>Use <code>intersectionpoint(path1, path2)</code> to locate where two diagonals or cevians cross and mark the intersection with a labeled dot.</p>',
+    prompt: 'Draw segments <code>(0,0)--(5,5)</code> and <code>(0,5)--(5,0)</code>, compute <code>pair M = intersectionpoint((0,0)--(5,5), (0,5)--(5,0));</code>, and label it with <code>dot("$M$", M, N);</code>.',
+    hints: ['Draw both diagonal segments first.', 'Compute <code>pair M = intersectionpoint((0,0)--(5,5), (0,5)--(5,0));</code> and call <code>dot("$M$", M, N);</code>.'],
+    validate: (p) => {
+      if (p.errors.length) return { pass: false, msg: p.errors[0] };
+      if (p.paths.length < 2 || p.dots.length < 1 || p.labels.length < 1) return { pass: false, msg: 'Draw both segments and place <code>dot("$M$", M, N);</code> at their intersection.' };
+      return { pass: true, msg: 'Cevian intersection computed and labeled!' };
+    }
+  },
+  {
+    title: 'Olympiad Drill: Right Triangle with Altitude & Box Mark',
+    content: '<p>Combine <code>import olympiad;</code> with <code>rightanglemark</code> to illustrate a right triangle and its altitude to the hypotenuse.</p>',
+    prompt: 'Using <code>import olympiad;</code>, draw triangle <code>(0,0)--(5,0)--(1.8,2.4)--cycle</code>, dashed altitude <code>(1.8,2.4)--(1.8,0)</code>, and <code>draw(rightanglemark((5,0), (1.8,0), (1.8,2.4), 8), red);</code>.',
+    hints: ['Start with <code>import olympiad;</code>.', 'Draw the triangle, the dashed altitude to <code>(1.8,0)</code>, and the red <code>rightanglemark</code>.'],
+    validate: (p) => {
+      if (p.errors.length) return { pass: false, msg: p.errors[0] };
+      if (!p.paths.some(x => x.closed && x.points.length === 3)) return { pass: false, msg: 'Draw the closed triangle.' };
+      if (!p.paths.some(x => x.dashed)) return { pass: false, msg: 'Add the <code>dashed</code> altitude.' };
+      return { pass: true, msg: 'Right triangle with altitude and right-angle mark verified!' };
+    }
+  },
+  {
+    title: 'Algebra Drill: Cubic Function Graph with import graph',
+    content: '<p>Plot higher-degree polynomials smoothly using <code>import graph;</code> and custom <code>real f(real x)</code> definitions.</p>',
+    prompt: 'Using <code>import graph;</code>, define <code>real f(real x) { return 0.2*x^3 - x; }</code>, plot it on <code>[-3, 3]</code> in <code>purple</code>, and draw <code>xaxis("$x$");</code> and <code>yaxis("$y$");</code>.',
+    hints: ['Define <code>real f(real x) { return 0.2*x^3 - x; }</code>.', 'Call <code>draw(graph(f, -3, 3), purple);</code> plus <code>xaxis("$x$"); yaxis("$y$");</code>.'],
+    validate: (p) => {
+      if (p.errors.length) return { pass: false, msg: p.errors[0] };
+      if (p.paths.length < 3) return { pass: false, msg: 'Plot <code>graph(f, -3, 3)</code> along with <code>xaxis</code> and <code>yaxis</code>.' };
+      return { pass: true, msg: 'Cubic curve and coordinate axes plotted!' };
+    }
+  },
+  {
+    title: '3D Geometry Drill: Unit Cube & Space Diagonal',
+    content: '<p>Visualize 3D Euclidean distance √3 by combining <code>unitcube</code> with a dashed internal space diagonal from <code>(0,0,0)</code> to <code>(1,1,1)</code>.</p>',
+    prompt: 'Using <code>import three;</code>, draw <code>unitcube</code>, draw space diagonal <code>(0,0,0)--(1,1,1)</code> in <code>red + dashed</code>, and label origin <code>dot("$O$", (0,0,0), W);</code>.',
+    hints: ['Include <code>import three;</code> at the top.', 'Draw <code>unitcube</code>, <code>draw((0,0,0)--(1,1,1), red + dashed);</code>, and <code>dot("$O$", (0,0,0), W);</code>.'],
+    validate: (p) => {
+      if (p.errors.length) return { pass: false, msg: p.errors[0] };
+      if (!p.is3D || p.paths.length < 12 || p.labels.length < 1) return { pass: false, msg: 'Draw <code>unitcube</code>, the dashed diagonal <code>(0,0,0)--(1,1,1)</code>, and label <code>"$O$"</code>.' };
+      return { pass: true, msg: '3D unit cube with space diagonal and vertex label complete!' };
+    }
+  },
+  {
+    title: 'Coordinate Geometry Drill: Perpendicular Bisector',
+    content: '<p>Construct the perpendicular bisector of segment <code>AB</code> with midpoint dot and right-angle mark.</p>',
+    prompt: 'Draw horizontal segment <code>(-4,0)--(4,0)</code>, vertical perpendicular bisector <code>(0,-3)--(0,3)</code> in <code>blue + dashed</code>, and mark the midpoint with <code>dot("$M$", (0,0), NE);</code>.',
+    hints: ['Draw <code>(-4,0)--(4,0)</code> and <code>(0,-3)--(0,3)</code> with <code>blue + dashed</code>.', 'Label the midpoint <code>(0,0)</code> using <code>dot("$M$", (0,0), NE);</code>.'],
+    validate: (p) => {
+      if (p.errors.length) return { pass: false, msg: p.errors[0] };
+      if (p.paths.length < 2 || p.labels.length < 1) return { pass: false, msg: 'Draw both perpendicular segments and label midpoint M.' };
+      return { pass: true, msg: 'Perpendicular bisector diagram verified!' };
+    }
+  },
+  {
+    title: 'Contest Synthesis Drill: Circumscribed & Inscribed Circles',
+    content: '<p>Combine <code>import geometry;</code> with vertex labels to build a complete triangle center reference figure.</p>',
+    prompt: 'Using <code>import geometry;</code> and <code>A=(-3,0)</code>, <code>B=(3,0)</code>, <code>C=(0,4)</code>, draw <code>A--B--C--cycle</code>, <code>circumcircle(A,B,C)</code> in <code>blue</code>, <code>incircle(A,B,C)</code> in <code>red</code>, and label <code>"$A$"</code>, <code>"$B$"</code>, <code>"$C$"</code>.',
+    hints: ['Start with <code>import geometry;</code> and define <code>pair A=(-3,0), B=(3,0), C=(0,4);</code>.', 'Draw the triangle, both circles, and 3 <code>dot</code> labels.'],
+    validate: (p) => {
+      if (p.errors.length) return { pass: false, msg: p.errors[0] };
+      if (p.circles.length < 2 || p.labels.length < 3) return { pass: false, msg: 'Draw both circumcircle and incircle and label all 3 vertices A, B, and C.' };
+      return { pass: true, msg: 'Complete triangle centers diagram mastered!' };
+    }
+  }
+];
+let drillIdx = 0;while (coreLessons.length + generatedLessons.length < 100) {
   const n = coreLessons.length + generatedLessons.length + 1;
+  const drill = uniqueCapstoneDrills[drillIdx % uniqueCapstoneDrills.length];
+  drillIdx += 1;
   generatedLessons.push({
     id: nextId++,
     unit: 'Unit 10: 3D Solid Geometry & Contest Mastery',
     type: 'code',
     badge: `Skill 10.${n - 90}`,
-    title: `Contest Speed Drill #${n - 90}: Clean AoPS Constructions`,
-    ep: 120,
-    content: `<p>Practice building clean, rapid AoPS contest diagrams combining circles, polygons, and labels.</p>`,
-    challengeHeading: `Speed Drill #${n - 90}`,
-    challengePrompt: 'Draw a circle of radius 4 at <code>(0,0)</code> and an inscribed right triangle <code>(-4,0)--(4,0)--(0,4)--cycle</code> in <code>blue</code>.',
-    hints: ['Use <code>draw(circle((0,0), 4));</code>.', 'Add <code>draw((-4,0)--(4,0)--(0,4)--cycle, blue);</code>.'],
-    starterCode: 'size(150);\n// Speed drill construction\n',
-    validate: (p) => {
-      if (p.errors.length) return { pass: false, msg: p.errors[0] };
-      if (!p.circles.length || !p.paths.length) return { pass: false, msg: 'Draw both the circle and the inscribed triangle.' };
-      return { pass: true, msg: 'Speed drill passed cleanly!' };
-    }
+    title: drill.title,
+    ep: 140,
+    content: drill.content,
+    challengeHeading: `Skill 10.${n - 90} Challenge: ${drill.title}`,
+    challengePrompt: drill.prompt,
+    hints: drill.hints,
+    starterCode: `size(160);\n// ${drill.title}\n`,
+    validate: drill.validate
   });
 }
 const sandboxModule = {
