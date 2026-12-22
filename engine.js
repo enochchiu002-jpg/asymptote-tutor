@@ -1,5 +1,3 @@
-# engine.js (Hints Fixed + Complete Edition)
-
 const colorMap = {
   red: '#ef4444', blue: '#2563eb', green: '#16a34a', heavygreen: '#15803d',
   yellow: '#fef08a', lightblue: '#bfdbfe', lightred: '#fecaca', lightgreen: '#bbf7d0',
