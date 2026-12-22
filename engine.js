@@ -1,3 +1,5 @@
+# engine.js (Hints Fixed + Complete Edition)
+
 const colorMap = {
   red: '#ef4444', blue: '#2563eb', green: '#16a34a', heavygreen: '#15803d',
   yellow: '#fef08a', lightblue: '#bfdbfe', lightred: '#fecaca', lightgreen: '#bbf7d0',
@@ -495,6 +497,12 @@ function getMasteryIcon(level) {
 function getCurriculumList() {
   return window.curriculum || (typeof curriculum !== 'undefined' ? curriculum : []);
 }
+function getLessonHints(lesson) {
+  if (!lesson) return [];
+  if (Array.isArray(lesson.hints)) return lesson.hints;
+  if (typeof lesson.hint === 'string' && lesson.hint.trim()) return [lesson.hint];
+  return ['Start with size(150); and verify that every statement ends with a semicolon (;).'];
+}
 function updateMasteryHeader() {
   const list = getCurriculumList();
   const gradable = list.filter(c => c.type !== 'sandbox');
@@ -541,6 +549,35 @@ function renderNav(filterText = '') {
   updateMasteryHeader();
 }
 let hintStep = 0;let pendingQuizSelection = null;let isRetryMode = false;
+function showNextHint() {
+  const lesson = getCurriculumList()[currentLessonIdx];
+  const hints = getLessonHints(lesson);
+  if (hints.length === 0) return;
+
+  let hintBox = document.getElementById('hint-text');
+  const hintBtn = document.getElementById('hint-btn');
+  if (!hintBox && hintBtn && hintBtn.parentElement) {
+    hintBox = document.createElement('div');
+    hintBox.id = 'hint-text';
+    hintBox.className = 'mt-2.5 p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-900 space-y-1.5 leading-relaxed';
+    hintBtn.parentElement.appendChild(hintBox);
+  }
+  if (!hintBox) return;
+
+  hintBox.classList.remove('hidden');
+  hintBox.style.display = 'block';
+  hintStep = Math.min(hintStep + 1, hints.length);
+  hintBox.innerHTML = hints
+    .slice(0, hintStep)
+    .map((h, i) => `<div><strong>Hint ${i + 1}:</strong> ${h}</div>`)
+    .join('');
+
+  if (hintBtn) {
+    hintBtn.textContent = hintStep < hints.length
+      ? `💡 Get Next Hint (${hintStep}/${hints.length})`
+      : `💡 All Hints Shown (${hints.length}/${hints.length})`;
+  }
+}
 function renderAttemptHistory(lessonId) {
   const container = document.getElementById('attempt-history-container');
   const listEl = document.getElementById('attempt-history-list');
@@ -576,6 +613,7 @@ function loadLesson(idx) {
   saveStorage();
 
   const lesson = list[idx];
+  const hints = getLessonHints(lesson);
   setEl('lesson-unit-tag', el => { el.textContent = lesson.unit; });
   setEl('lesson-badge', el => { el.textContent = lesson.badge; });
   setEl('lesson-title', el => { el.textContent = lesson.title; });
@@ -603,8 +641,12 @@ function loadLesson(idx) {
     }
   });
 
-  setEl('hint-text', el => el.classList.add('hidden'));
-  setEl('hint-btn', el => { el.textContent = `💡 Get a Step-by-Step Hint (0/${lesson.hints.length})`; });
+  setEl('hint-text', el => {
+    el.classList.add('hidden');
+    el.style.display = 'none';
+    el.innerHTML = '';
+  });
+  setEl('hint-btn', el => { el.textContent = `💡 Get a Step-by-Step Hint (0/${hints.length})`; });
   setEl('prev-btn', el => { el.disabled = idx === 0; });
   setEl('next-btn', el => { el.disabled = idx === list.length - 1; });
 
@@ -719,6 +761,7 @@ function generateAIResponse(userQuestion) {
   const list = getCurriculumList();
   const lesson = list[currentLessonIdx];
   if (!lesson) return 'Loading lesson context...';
+  const hints = getLessonHints(lesson);
   const editor = document.getElementById('code-editor');
   const code = editor ? editor.value : '';
   const parsed = parseAsymptote(code);
@@ -733,7 +776,7 @@ function generateAIResponse(userQuestion) {
   } else if (lesson.type === 'code') {
     const check = lesson.validate(parsed);
     if (!check.pass) {
-      reply += `📐 **Why Your Diagram Didn't Pass Yet:**\n• ${check.msg.replace(/<[^>]+>/g, '')}\n• **How to approach it:** ${lesson.hints[0].replace(/<[^>]+>/g, '')}\n\n`;
+      reply += `📐 **Why Your Diagram Didn't Pass Yet:**\n• ${check.msg.replace(/<[^>]+>/g, '')}\n• **How to approach it:** ${hints[0].replace(/<[^>]+>/g, '')}\n\n`;
     } else {
       reply += `✅ **Your Current Code Looks Great!**\n• ${check.msg.replace(/<[^>]+>/g, '')} You're ready to click **✓ Confirm Answer** (or press Shift+Enter) to lock in your Mastery points!\n\n`;
     }
@@ -745,7 +788,7 @@ function generateAIResponse(userQuestion) {
       const rightOpt = lesson.options.find(o => o.correct);
       reply += `📝 **Quiz Breakdown:**\n• You chose: "${chosenOpt ? chosenOpt.text : ''}"\n• ${chosenOpt ? chosenOpt.explanation.replace(/<[^>]+>/g, '') : ''}\n• **Key Takeaway:** ${rightOpt ? rightOpt.explanation.replace(/<[^>]+>/g, '') : ''}\n\n`;
     } else {
-      reply += `💡 **Hint for this Checkpoint:**\n• ${lesson.hints[0].replace(/<[^>]+>/g, '')}\n\n`;
+      reply += `💡 **Hint for this Checkpoint:**\n• ${hints[0].replace(/<[^>]+>/g, '')}\n\n`;
     }
   }
 
@@ -917,6 +960,7 @@ function bindAllUIEvents() {
   setEl('test-btn', btn => { btn.onclick = runTestPreview; });
   setEl('run-btn', btn => { btn.onclick = runConfirmCode; });
   setEl('confirm-quiz-btn', btn => { btn.onclick = runConfirmQuiz; });
+  setEl('hint-btn', btn => { btn.onclick = showNextHint; });
 
   setEl('retry-btn', btn => {
     btn.onclick = () => {
@@ -927,18 +971,6 @@ function bindAllUIEvents() {
 
   setEl('toggle-history-btn', btn => {
     btn.onclick = () => setEl('attempt-history-list', el => el.classList.toggle('hidden'));
-  });
-
-  setEl('hint-btn', btn => {
-    btn.onclick = () => {
-      const lesson = getCurriculumList()[currentLessonIdx];
-      const hintBox = document.getElementById('hint-text');
-      if (!lesson || !hintBox) return;
-      hintBox.classList.remove('hidden');
-      hintStep = Math.min(hintStep + 1, lesson.hints.length);
-      hintBox.innerHTML = lesson.hints.slice(0, hintStep).map((h, i) => `<div><strong>Hint ${i + 1}:</strong> ${h}</div>`).join('');
-      btn.textContent = hintStep < lesson.hints.length ? `💡 Next Hint (${hintStep}/${lesson.hints.length})` : '💡 All Hints Shown';
-    };
   });
 
   setEl('prev-btn', btn => { btn.onclick = () => currentLessonIdx > 0 && loadLesson(currentLessonIdx - 1); });
@@ -1112,12 +1144,13 @@ document.addEventListener('keydown', (e) => {
     }
   }
 });
-// Universal click delegation for AI Tutor, Templates, and Action buttons
+// Universal click delegation for Hints, AI Tutor, Templates, and Action buttons
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
   const txt = btn.textContent.trim();
-  if (btn.id === 'test-btn') runTestPreview();
+  if (btn.id === 'hint-btn' || txt.includes('Get a Step-by-Step Hint') || txt.includes('Get Next Hint')) showNextHint();
+  else if (btn.id === 'test-btn') runTestPreview();
   else if (btn.id === 'run-btn') runConfirmCode();
   else if (btn.id === 'ai-tutor-btn') openAITutor('');
   else if (btn.id === 'explain-answer-ai-btn') openAITutor('Explain my current answer or any mistakes I made on this question.');
