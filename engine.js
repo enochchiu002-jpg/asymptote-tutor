@@ -861,7 +861,7 @@ function generateAIResponse(userQuestion) {
 
   return sections.join('\n\n');
 }
-// --- Natural-Language Text Description to Asymptote Converter ---function convertDescriptionToAsy(desc) {
+function convertDescriptionToAsy(desc) {
   const t = desc.toLowerCase();
   const lines = ['size(180);'];
   const needsGeometry = t.includes('circumcircle') || t.includes('incircle') || t.includes('orthocenter') || t.includes('centroid');
@@ -951,7 +951,7 @@ function generateAIResponse(userQuestion) {
 
   return lines.join('\n') + '\n';
 }
-// --- Image Upload Edge/Circle/Segment Tracer to Asymptote ---function traceUploadedImageToAsy(img) {
+function traceUploadedImageToAsy(img) {
   const off = document.createElement('canvas');
   const S = 120;
   off.width = S;
@@ -962,7 +962,6 @@ function generateAIResponse(userQuestion) {
   ctx.drawImage(img, 0, 0, S, S);
   const data = ctx.getImageData(0, 0, S, S).data;
 
-  // Detect dark ink pixels
   const darkPts = [];
   let minX = S, maxX = 0, minY = S, maxY = 0;
   for (let y = 4; y < S - 4; y += 2) {
@@ -980,7 +979,7 @@ function generateAIResponse(userQuestion) {
   }
 
   if (darkPts.length < 10) {
-    return 'size(180);\n// Uploaded image appears mostly blank — try a higher-contrast diagram!\ndraw(circle((0,0), 4));\n';
+    return 'size(180);\ndraw(circle((0,0), 4));\n';
   }
 
   const cx = (minX + maxX) / 2;
@@ -991,7 +990,6 @@ function generateAIResponse(userQuestion) {
     y: Math.round(((cy - py) / (span / 2)) * 40) / 10
   });
 
-  // Sample extreme boundary vertices in 8 angular sectors around bounding-box center
   const sectorPts = new Array(8).fill(null);
   const sectorDist = new Array(8).fill(0);
   darkPts.forEach(pt => {
@@ -1013,10 +1011,9 @@ function generateAIResponse(userQuestion) {
   const varianceR = validExtreme.reduce((acc, p) => acc + Math.pow(Math.hypot(p.x - cx, cy - p.y) - avgR, 2), 0) / Math.max(1, validExtreme.length);
   const isCircular = validExtreme.length >= 6 && Math.sqrt(varianceR) / Math.max(1, avgR) < 0.14;
 
-  const out = ['size(180);', '// Auto-traced from uploaded diagram image'];
+  const out = ['size(180);'];
   if (isCircular) {
     out.push('draw(circle((0,0), 4), blue + linewidth(1.2));');
-    // Check if there are interior ink lines (e.g. inscribed triangle or diameter)
     const interiorCount = darkPts.filter(p => Math.hypot(p.x - cx, cy - p.y) < avgR * 0.65).length;
     if (interiorCount > 15) {
       out.push('pair A=(-4,0), B=(4,0), C=(0,4);');
@@ -1024,7 +1021,6 @@ function generateAIResponse(userQuestion) {
       out.push('dot("$A$", A, W); dot("$B$", B, E); dot("$C$", C, N);');
     }
   } else {
-    // Pick up to 4 sharpest hull vertices
     const hull = validExtreme.slice(0, 4).map(p => toAsy(p.x, p.y));
     if (hull.length >= 3) {
       const pathStr = hull.map(v => '(' + v.x + ',' + v.y + ')').join('--') + '--cycle';
@@ -1039,7 +1035,7 @@ function generateAIResponse(userQuestion) {
   }
   return out.join('\n') + '\n';
 }
-// --- Interactive Diagram-to-Asymptote Visual Builder (Grid + Image Upload + Text Description) ---let builderMode = 'segment';let builderPoints = [];let builderCodeLines = ['size(180);'];let uploadedBgImage = null;
+let builderMode = 'segment';let builderPoints = [];let builderCodeLines = ['size(180);'];let uploadedBgImage = null;
 function openDiagramBuilder() {
   let modal = document.getElementById('diagram-builder-modal');
   if (!modal) {
