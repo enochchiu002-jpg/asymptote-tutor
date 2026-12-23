@@ -18,7 +18,7 @@ const commonTemplates = [
   {
     id: 'func-graph',
     name: 'Function Graph (import graph;)',
-    desc: 'Plots y = 0.5x² - 2 with labeled axes.',
+    desc: 'Plots y = 0.5x^2 - 2 with labeled axes.',
     code: 'size(180);\nimport graph;\nreal f(real x) { return 0.5*x^2 - 2; }\ndraw(graph(f, -3.5, 3.5), blue + linewidth(1.3));\nxaxis("$x$");\nyaxis("$y$");\n'
   },
   {
@@ -84,19 +84,19 @@ function parseAsymptote(code) {
   const rawLines = code.split('\n').map(l => l.replace(/\/\/.*$/, '').trim()).filter(Boolean);
   for (let line of rawLines) {
     if (!line.endsWith(';') && !line.endsWith('{') && !line.endsWith('}') && !line.startsWith('real ') && !line.startsWith('for')) {
-      state.errors.push(`Syntax Error: Missing semicolon <code>;</code> at the end of: <code>${escapeHtml(line)}</code>`);
+      state.errors.push('Syntax Error: Missing semicolon <code>;</code> at the end of: <code>' + escapeHtml(line) + '</code>');
       return state;
     }
   }
 
   function evalNum(expr) {
-    let s = expr.trim().replace(/\^/g, '**').replace(/\bpi\b/g, `(${Math.PI})`);
+    let s = expr.trim().replace(/\^/g, '**').replace(/\bpi\b/g, '(' + Math.PI + ')');
     for (const [k, v] of Object.entries(state.vars)) {
-      if (v.type === 'real') s = s.replace(new RegExp(`\\b${k}\\b`, 'g'), `(${v.val})`);
+      if (v.type === 'real') s = s.replace(new RegExp('\\b' + k + '\\b', 'g'), '(' + v.val + ')');
     }
     if (/^[0-9+\-*/().\sMathsincoqrtabp]+$/.test(s)) {
       try {
-        const fn = Function('sin', 'cos', 'tan', 'sqrt', 'abs', `"use strict"; return (${s});`);
+        const fn = Function('sin', 'cos', 'tan', 'sqrt', 'abs', '"use strict"; return (' + s + ');');
         return fn(Math.sin, Math.cos, Math.tan, Math.sqrt, Math.abs);
       } catch (e) { return NaN; }
     }
@@ -189,9 +189,9 @@ function parseAsymptote(code) {
     if (stmt.startsWith('pair ')) {
       for (const d of splitTopLevel(stmt.slice(5), ',')) {
         const eqIdx = d.indexOf('=');
-        if (eqIdx === -1) { state.errors.push(`Invalid pair declaration: <code>${escapeHtml(d)}</code>`); return state; }
+        if (eqIdx === -1) { state.errors.push('Invalid pair declaration: <code>' + escapeHtml(d) + '</code>'); return state; }
         const name = d.slice(0, eqIdx).trim(), pt = evalPair(d.slice(eqIdx + 1).trim());
-        if (!pt) { state.errors.push(`Could not evaluate pair <code>${escapeHtml(name)}</code>`); return state; }
+        if (!pt) { state.errors.push('Could not evaluate pair <code>' + escapeHtml(name) + '</code>'); return state; }
         state.vars[name] = { type: 'pair', val: pt };
       }
       continue;
@@ -249,9 +249,9 @@ function parseAsymptote(code) {
           const pts = [];
           for (let k = 0; k <= 50; k++) {
             const xv = xMin + (xMax - xMin) * (k / 50);
-            const expr = fnObj.body.replace(new RegExp(`\\b${fnObj.argName}\\b`, 'g'), `(${xv})`).replace(/\^/g, '**');
+            const expr = fnObj.body.replace(new RegExp('\\b' + fnObj.argName + '\\b', 'g'), '(' + xv + ')').replace(/\^/g, '**');
             try {
-              const yv = Function('sin', 'cos', 'tan', 'sqrt', 'abs', `"use strict"; return (${expr});`)(Math.sin, Math.cos, Math.tan, Math.sqrt, Math.abs);
+              const yv = Function('sin', 'cos', 'tan', 'sqrt', 'abs', '"use strict"; return (' + expr + ');')(Math.sin, Math.cos, Math.tan, Math.sqrt, Math.abs);
               if (!isNaN(yv) && isFinite(yv)) pts.push({ x: xv, y: yv });
             } catch (e) {}
           }
@@ -305,7 +305,7 @@ function parseAsymptote(code) {
       if (geom.startsWith('circle(') && geom.endsWith(')')) {
         const cArgs = splitTopLevel(geom.slice(7, -1), ',');
         const center = evalPair(cArgs[0]), r = evalNum(cArgs[1]);
-        if (!center || isNaN(r)) { state.errors.push(`Invalid circle arguments: <code>${escapeHtml(geom)}</code>`); return state; }
+        if (!center || isNaN(r)) { state.errors.push('Invalid circle arguments: <code>' + escapeHtml(geom) + '</code>'); return state; }
         state.circles.push({
           cx: center.x, cy: center.y, r,
           strokeColor: fnName === 'fill' ? null : (fnName === 'filldraw' ? pen2.strokeColor : pen1.strokeColor),
@@ -341,7 +341,7 @@ function parseAsymptote(code) {
           continue;
         }
         const pt = evalPair(node);
-        if (!pt) { state.errors.push(`Unknown point or syntax in path: <code>${escapeHtml(node)}</code>`); return state; }
+        if (!pt) { state.errors.push('Unknown point or syntax in path: <code>' + escapeHtml(node) + '</code>'); return state; }
         pts.push(pt);
       }
       state.paths.push({
@@ -358,7 +358,7 @@ function parseAsymptote(code) {
       if (args[0].startsWith('"')) {
         const text = args[0].replace(/^"|"$/g, '').replace(/\$/g, '');
         const pt = evalPair(args[1]);
-        if (!pt) { state.errors.push(`Invalid point in ${isDot ? 'dot' : 'label'}`); return state; }
+        if (!pt) { state.errors.push('Invalid point in ' + (isDot ? 'dot' : 'label')); return state; }
         const dir = args[2] && dirMap[args[2].trim()] ? dirMap[args[2].trim()] : [0.5, 0.5];
         if (isDot) state.dots.push(pt);
         state.labels.push({ text, x: pt.x, y: pt.y, dir });
@@ -514,11 +514,11 @@ function updateMasteryHeader() {
     else if (lvl === 'practiced') { pts += 0.4; }
   });
   const pct = Math.round((pts / gradable.length) * 100);
-  setEl('mastery-pct-text', el => { el.textContent = `${pct}% (${completedSkills} / ${gradable.length} Skills)`; });
-  setEl('mastery-bar', el => { el.style.width = `${pct}%`; });
-  setEl('energy-points', el => { el.textContent = `${totalEP.toLocaleString()} EP`; });
-  setEl('streak-count', el => { el.textContent = `${currentStreak}`; });
-  setEl('lesson-counter-badge', el => { el.textContent = `${currentLessonIdx + 1} / ${list.length}`; });
+  setEl('mastery-pct-text', el => { el.textContent = pct + '% (' + completedSkills + ' / ' + gradable.length + ' Skills)'; });
+  setEl('mastery-bar', el => { el.style.width = pct + '%'; });
+  setEl('energy-points', el => { el.textContent = totalEP.toLocaleString() + ' EP'; });
+  setEl('streak-count', el => { el.textContent = String(currentStreak); });
+  setEl('lesson-counter-badge', el => { el.textContent = (currentLessonIdx + 1) + ' / ' + list.length; });
 }
 function renderNav(filterText = '') {
   const nav = document.getElementById('lesson-nav');
@@ -539,8 +539,8 @@ function renderNav(filterText = '') {
     const isActive = idx === currentLessonIdx;
     const lvl = skillMastery[item.id] || 'none';
     const btn = document.createElement('button');
-    btn.className = `w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 transition ${isActive ? 'bg-blue-50/90 border-l-4 border-blue-600' : 'hover:bg-slate-50'}`;
-    btn.innerHTML = `<div class="flex-1 min-w-0"><div class="text-[10px] font-bold ${isActive ? 'text-blue-700' : 'text-slate-400'}">${item.badge}</div><div class="text-xs font-semibold ${isActive ? 'text-slate-900' : 'text-slate-700'} mt-0.5 leading-snug break-words">${item.title}</div></div><div class="flex-shrink-0">${item.type === 'sandbox' ? '🎨' : getMasteryIcon(lvl)}</div>`;
+    btn.className = 'w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 transition ' + (isActive ? 'bg-blue-50/90 border-l-4 border-blue-600' : 'hover:bg-slate-50');
+    btn.innerHTML = '<div class="flex-1 min-w-0"><div class="text-[10px] font-bold ' + (isActive ? 'text-blue-700' : 'text-slate-400') + '">' + item.badge + '</div><div class="text-xs font-semibold ' + (isActive ? 'text-slate-900' : 'text-slate-700') + ' mt-0.5 leading-snug break-words">' + item.title + '</div></div><div class="flex-shrink-0">' + (item.type === 'sandbox' ? '🎨' : getMasteryIcon(lvl)) + '</div>';
     btn.onclick = () => loadLesson(idx);
     nav.appendChild(btn);
   });
@@ -567,13 +567,13 @@ function showNextHint() {
   hintStep = Math.min(hintStep + 1, hints.length);
   hintBox.innerHTML = hints
     .slice(0, hintStep)
-    .map((h, i) => `<div><strong>Hint ${i + 1}:</strong> ${h}</div>`)
+    .map((h, i) => '<div><strong>Hint ' + (i + 1) + ':</strong> ' + h + '</div>')
     .join('');
 
   if (hintBtn) {
     hintBtn.textContent = hintStep < hints.length
-      ? `💡 Get Next Hint (${hintStep}/${hints.length})`
-      : `💡 All Hints Shown (${hints.length}/${hints.length})`;
+      ? '💡 Get Next Hint (' + hintStep + '/' + hints.length + ')'
+      : '💡 All Hints Shown (' + hints.length + '/' + hints.length + ')';
   }
 }
 function renderAttemptHistory(lessonId) {
@@ -591,9 +591,9 @@ function renderAttemptHistory(lessonId) {
   records.slice().reverse().forEach((rec, i) => {
     const attemptNum = records.length - i;
     const item = document.createElement('div');
-    item.className = `p-2.5 rounded-lg border text-xs ${rec.pass ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950' : 'bg-rose-50/70 border-rose-200 text-rose-950'}`;
-    item.innerHTML = `<div class="flex justify-between font-bold"><span>Attempt #${attemptNum} • ${rec.pass ? '✓ Passed' : '✕ Incorrect'}</span><span class="text-[10px] opacity-75">${escapeHtml(rec.time || '')}</span></div>
-      <div class="mt-1 font-mono text-[11px] bg-white/80 p-1.5 rounded border border-slate-200/70 overflow-x-auto whitespace-pre-wrap">${escapeHtml(rec.submission || '')}</div>`;
+    item.className = 'p-2.5 rounded-lg border text-xs ' + (rec.pass ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950' : 'bg-rose-50/70 border-rose-200 text-rose-950');
+    item.innerHTML = '<div class="flex justify-between font-bold"><span>Attempt #' + attemptNum + ' • ' + (rec.pass ? '✓ Passed' : '✕ Incorrect') + '</span><span class="text-[10px] opacity-75">' + escapeHtml(rec.time || '') + '</span></div>' +
+      '<div class="mt-1 font-mono text-[11px] bg-white/80 p-1.5 rounded border border-slate-200/70 overflow-x-auto whitespace-pre-wrap">' + escapeHtml(rec.submission || '') + '</div>';
     listEl.appendChild(item);
   });
 }
@@ -643,7 +643,7 @@ function loadLesson(idx) {
     el.style.display = 'none';
     el.innerHTML = '';
   });
-  setEl('hint-btn', el => { el.textContent = `💡 Get a Step-by-Step Hint (0/${hints.length})`; });
+  setEl('hint-btn', el => { el.textContent = '💡 Get a Step-by-Step Hint (0/' + hints.length + ')'; });
   setEl('prev-btn', el => { el.disabled = idx === 0; });
   setEl('next-btn', el => { el.disabled = idx === list.length - 1; });
 
@@ -662,7 +662,7 @@ function loadLesson(idx) {
     const initialCode = savedCodeMap[lesson.id] !== undefined ? savedCodeMap[lesson.id] : lesson.starterCode;
     if (editor) editor.value = initialCode;
     setEl('feedback-panel', el => {
-      el.innerHTML = `<p class="text-slate-600 text-xs">Click <strong>▶ Test / Preview Code</strong> (or press <strong>Ctrl+Enter</strong>) to preview, then click <strong>✓ Confirm Answer</strong> (or press <strong>Shift+Enter</strong>) to submit.</p>`;
+      el.innerHTML = '<p class="text-slate-600 text-xs">Click <strong>▶ Test / Preview Code</strong> (or press <strong>Ctrl+Enter</strong>) to preview, then click <strong>✓ Confirm Answer</strong> (or press <strong>Shift+Enter</strong>) to submit.</p>';
     });
     renderAsymptote(parseAsymptote(initialCode));
   } else {
@@ -689,10 +689,10 @@ function loadLesson(idx) {
         }
         optBtn.className = cls;
 
-        let html = `<div class="flex items-start space-x-3 w-full"><span class="w-6 h-6 rounded-full border border-slate-300 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">${String.fromCharCode(65 + oIdx)}</span><span class="leading-relaxed break-words flex-1">${opt.text}</span></div>`;
+        let html = '<div class="flex items-start space-x-3 w-full"><span class="w-6 h-6 rounded-full border border-slate-300 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">' + String.fromCharCode(65 + oIdx) + '</span><span class="leading-relaxed break-words flex-1">' + opt.text + '</span></div>';
         if (isLocked) {
           const tag = opt.correct ? '✓ Correct Answer' : (isChosen ? '✕ Your Confirmed Choice' : 'Why this is incorrect');
-          html += `<div class="ml-9 p-2.5 rounded-md text-xs leading-relaxed ${opt.correct ? 'bg-emerald-100/80 text-emerald-950' : 'bg-slate-100 text-slate-700'}"><strong>${tag}:</strong> ${opt.explanation}</div>`;
+          html += '<div class="ml-9 p-2.5 rounded-md text-xs leading-relaxed ' + (opt.correct ? 'bg-emerald-100/80 text-emerald-950' : 'bg-slate-100 text-slate-700') + '"><strong>' + tag + ':</strong> ' + opt.explanation + '</div>';
         }
         optBtn.innerHTML = html;
 
@@ -718,8 +718,8 @@ function loadLesson(idx) {
             ? 'mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900'
             : 'mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900';
           el.innerHTML = lastRec.pass
-            ? `<strong>✓ Confirmed Correct!</strong> All choice explanations are unlocked above. Click <strong>↻ Retry Question</strong> if you want to practice again.`
-            : `<strong>✕ Answer Confirmed.</strong> Review the explanation for every option above, then click <strong>↻ Retry Question</strong> to try again!`;
+            ? '<strong>✓ Confirmed Correct!</strong> All choice explanations are unlocked above. Click <strong>↻ Retry Question</strong> if you want to practice again.'
+            : '<strong>✕ Answer Confirmed.</strong> Review the explanation for every option above, then click <strong>↻ Retry Question</strong> to try again!';
         });
       } else {
         setEl('quiz-feedback', el => el.classList.add('hidden'));
@@ -730,7 +730,7 @@ function loadLesson(idx) {
   const searchInp = document.getElementById('curriculum-search');
   renderNav(searchInp ? searchInp.value : '');
 }
-// Khan Academy Mastery Level-Up Rules on First Try & Redos:// - First try pass with 0 hints -> Mastered (full EP + 50 mastery bonus)// - First try pass with hints -> Proficient (full EP)// - Wrong attempt -> Practiced (or drops down 1 tier on redo mistake like Khan Academy)// - Redo pass on Practiced -> Proficient (+50% EP)// - Redo pass on Proficient (with 0 hints) -> Mastered (+50 EP mastery bonus)function recordAttempt(lesson, pass, submissionText, selectedIdx = null) {
+function recordAttempt(lesson, pass, submissionText, selectedIdx = null) {
   if (!attemptHistory[lesson.id]) attemptHistory[lesson.id] = [];
   const isFirstAttempt = attemptHistory[lesson.id].length === 0;
   attemptHistory[lesson.id].push({
@@ -771,17 +771,13 @@ function loadLesson(idx) {
   }
   saveStorage();
 }
-// --- Intelligent AI Tutor with Rich Formatted HTML Display (No Raw Markdown) ---function formatAIToHtml(rawText) {
+function formatAIToHtml(rawText) {
   let html = escapeHtml(rawText);
-  // Render code blocks ```asy ... ```
-  html = html.replace(/```(?:asy|asymptote)?\n([\s\S]*?)```/g, (_, code) => {
-    return `<pre class="my-2 p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] overflow-x-auto border border-slate-700">${code.trim()}</pre>`;
+  html = html.replace(/```(?:asy|asymptote)?\n([\s\S]*?)```/g, function(_, code) {
+    return '<pre class="my-2 p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] overflow-x-auto border border-slate-700">' + code.trim() + '</pre>';
   });
-  // Render inline `code`
   html = html.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-slate-100 text-indigo-700 font-mono text-[11px] border border-slate-200">$1</code>');
-  // Render **bold**
   html = html.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-slate-900">$1</strong>');
-  // Render bullet points
   html = html.replace(/^•\s+(.+)$/gm, '<div class="flex items-start space-x-1.5 my-0.5"><span class="text-purple-600 font-bold">•</span><span class="flex-1">$1</span></div>');
   return html;
 }
@@ -797,36 +793,34 @@ function generateAIResponse(userQuestion) {
   const q = (userQuestion || '').toLowerCase();
 
   let sections = [];
-  sections.push(`**Context:** Working on **${lesson.badge} — ${lesson.title}** (${masteredSkills.length}/100 skills completed so far).`);
+  sections.push('**Context:** Working on **' + lesson.badge + ' — ' + lesson.title + '** (' + masteredSkills.length + '/100 skills completed so far).');
 
-  // 1. Specific user question handler (answers tailored directly to what they asked!)
   if (q && !q.includes('debug my current code') && !q.includes('explain my mistake') && !q.includes('guide using my learned')) {
     if (q.includes('circle') || q.includes('circumcircle') || q.includes('incircle')) {
-      sections.push(`**How Circles Work in Asymptote:**\n• Basic circle: \`draw(circle((cx, cy), r), blue);\`\n• Triangle circumcircle (needs \`import geometry;\`): \`draw(circumcircle(A, B, C), blue);\`\n• Triangle incircle (needs \`import geometry;\`): \`draw(incircle(A, B, C), red);\`\n\`\`\`asy\nsize(150);\nimport geometry;\npair A=(0,0), B=(4,0), C=(0,3);\ndraw(A--B--C--cycle);\ndraw(circumcircle(A,B,C), blue);\n\`\`\``);
+      sections.push('**How Circles Work in Asymptote:**\n• Basic circle: `draw(circle((cx, cy), r), blue);`\n• Triangle circumcircle (needs `import geometry;`): `draw(circumcircle(A, B, C), blue);`\n• Triangle incircle (needs `import geometry;`): `draw(incircle(A, B, C), red);`\n```asy\nsize(150);\nimport geometry;\npair A=(0,0), B=(4,0), C=(0,3);\ndraw(A--B--C--cycle);\ndraw(circumcircle(A,B,C), blue);\n```');
     } else if (q.includes('angle') || q.includes('rightangle') || q.includes('olympiad')) {
-      sections.push(`**Marking Angles & Right Angles:**\n• Add \`import olympiad;\` at the top of your file.\n• For a 90° box at vertex \`A\`, put \`A\` as the **middle** argument: \`draw(rightanglemark(B, A, C, 8), red);\`\n• For a general angle arc at \`A\`: \`draw(anglemark(B, A, C, 8), blue);\``);
+      sections.push('**Marking Angles & Right Angles:**\n• Add `import olympiad;` at the top of your file.\n• For a 90° box at vertex `A`, put `A` as the **middle** argument: `draw(rightanglemark(B, A, C, 8), red);`\n• For a general angle arc at `A`: `draw(anglemark(B, A, C, 8), blue);`');
     } else if (q.includes('graph') || q.includes('plot') || q.includes('function') || q.includes('axis')) {
-      sections.push(`**Plotting Functions with \`import graph;\`:**\n• Define a real function \`real f(real x) { return x^2 - 2; }\` (use \`^\` for exponents).\n• Plot over \`[a, b]\`: \`draw(graph(f, -2, 2), blue);\`\n• Add coordinate axes: \`xaxis("$x$"); yaxis("$y$");\``);
+      sections.push('**Plotting Functions with `import graph;`:**\n• Define a real function `real f(real x) { return x^2 - 2; }` (use `^` for exponents).\n• Plot over `[a, b]`: `draw(graph(f, -2, 2), blue);`\n• Add coordinate axes: `xaxis("$x$"); yaxis("$y$");`');
     } else if (q.includes('3d') || q.includes('cube') || q.includes('triple')) {
-      sections.push(`**3D Solid Geometry with \`import three;\`:**\n• Use \`triple\` instead of \`pair\` for 3D points: \`triple P = (1, 1, 1);\`\n• Draw a unit cube: \`draw(unitcube);\`\n• Draw internal space diagonals dashed: \`draw((0,0,0)--(1,1,1), red + dashed);\``);
+      sections.push('**3D Solid Geometry with `import three;`:**\n• Use `triple` instead of `pair` for 3D points: `triple P = (1, 1, 1);`\n• Draw a unit cube: `draw(unitcube);`\n• Draw internal space diagonals dashed: `draw((0,0,0)--(1,1,1), red + dashed);`');
     } else if (q.includes('label') || q.includes('dot') || q.includes('direction')) {
-      sections.push(`**Dots & Compass Label Offsets:**\n• Use \`dot("$A$", A, SW);\` where the 3rd argument pushes the label away from lines (\`N, S, E, W, NE, NW, SE, SW\`).\n• Always wrap math symbols in \`"$...$"\` so AoPS renders them in LaTeX italics.`);
+      sections.push('**Dots & Compass Label Offsets:**\n• Use `dot("$A$", A, SW);` where the 3rd argument pushes the label away from lines (`N, S, E, W, NE, NW, SE, SW`).\n• Always wrap math symbols in `"$...$"` so AoPS renders them in LaTeX italics.');
     } else if (q.includes('fill') || q.includes('shade') || q.includes('color')) {
-      sections.push(`**Shading Regions Cleanly:**\n• Always close your path with \`--cycle\` before shading.\n• Use \`filldraw(path, fill_color, border_color);\` (for example: \`filldraw(A--B--C--cycle, lightblue, blue);\`).\n• Put \`filldraw\` **before** drawing interior lines or dots so the fill doesn't cover them.`);
+      sections.push('**Shading Regions Cleanly:**\n• Always close your path with `--cycle` before shading.\n• Use `filldraw(path, fill_color, border_color);` (for example: `filldraw(A--B--C--cycle, lightblue, blue);`).\n• Put `filldraw` **before** drawing interior lines or dots so the fill doesn\'t cover them.');
     } else {
-      sections.push(`**Answer to "${userQuestion}":**\n• For **${lesson.title}**, break your code into 4 clean lines:\n• **1. Scale & Imports:** Start with \`size(150);\` (plus \`import geometry;\` / \`import olympiad;\` if needed).\n• **2. Vertices:** Store coordinates in \`pair\` variables like \`pair A = (0,0);\`.\n• **3. Shading & Curves:** Use \`filldraw(...)\` before \`draw(...)\`.\n• **4. Labels:** Finish with \`dot("$A$", A, SW);\`.`);
+      sections.push('**Answer to "' + userQuestion + '":**\n• For **' + lesson.title + '**, break your code into 4 clean lines:\n• **1. Scale & Imports:** Start with `size(150);` (plus `import geometry;` / `import olympiad;` if needed).\n• **2. Vertices:** Store coordinates in `pair` variables like `pair A = (0,0);`.\n• **3. Shading & Curves:** Use `filldraw(...)` before `draw(...)`.\n• **4. Labels:** Finish with `dot("$A$", A, SW);`.');
     }
     return sections.join('\n\n');
   }
 
-  // 2. Deep Line-by-Line Code & Validator Analysis
   if (lesson.type === 'code' || lesson.type === 'sandbox') {
     const diagnostics = [];
     if (!parsed.hasExplicitSize) {
       diagnostics.push('• **Missing Scale:** Add `size(150);` on line 1 so AoPS scales your diagram cleanly.');
     }
     if (parsed.errors.length > 0) {
-      diagnostics.push(`• **Syntax Error:** ${parsed.errors[0].replace(/<[^>]+>/g, '')}`);
+      diagnostics.push('• **Syntax Error:** ' + parsed.errors[0].replace(/<[^>]+>/g, ''));
     }
     if ((code.includes('circumcircle') || code.includes('incircle')) && !parsed.imports.includes('geometry')) {
       diagnostics.push('• **Missing Import:** You used `circumcircle` or `incircle` without `import geometry;` at the top.');
@@ -842,16 +836,16 @@ function generateAIResponse(userQuestion) {
     }
 
     if (diagnostics.length > 0) {
-      sections.push(`**🐞 Code Diagnostics Found:**\n${diagnostics.join('\n')}`);
+      sections.push('**🐞 Code Diagnostics Found:**\n' + diagnostics.join('\n'));
     } else if (lesson.type === 'code') {
       const check = lesson.validate(parsed);
       if (!check.pass) {
-        sections.push(`**📐 Geometry Check (Almost There!):**\n• **What's missing:** ${check.msg.replace(/<[^>]+>/g, '')}\n• **Next Step:** ${hints[0].replace(/<[^>]+>/g, '')}`);
+        sections.push('**📐 Geometry Check (Almost There!):**\n• **What\'s missing:** ' + check.msg.replace(/<[^>]+>/g, '') + '\n• **Next Step:** ' + hints[0].replace(/<[^>]+>/g, ''));
       } else {
-        sections.push(`**✅ Code Verified & Ready!**\n• ${check.msg.replace(/<[^>]+>/g, '')}\n• Press **Shift+Enter** or click **✓ Confirm Answer** to record your Mastery tier!`);
+        sections.push('**✅ Code Verified & Ready!**\n• ' + check.msg.replace(/<[^>]+>/g, '') + '\n• Press **Shift+Enter** or click **✓ Confirm Answer** to record your Mastery tier!');
       }
     } else {
-      sections.push(`**🎨 Free-Draw Sandbox Analysis:**\n• Rendered **${parsed.paths.length}** path(s), **${parsed.circles.length}** circle(s), and **${parsed.labels.length}** label(s) cleanly with zero syntax errors!`);
+      sections.push('**🎨 Free-Draw Sandbox Analysis:**\n• Rendered **' + parsed.paths.length + '** path(s), **' + parsed.circles.length + '** circle(s), and **' + parsed.labels.length + '** label(s) cleanly with zero syntax errors!');
     }
   } else if (lesson.type === 'quiz') {
     const records = attemptHistory[lesson.id] || [];
@@ -859,66 +853,311 @@ function generateAIResponse(userQuestion) {
       const last = records[records.length - 1];
       const chosenOpt = lesson.options[last.selectedIdx];
       const rightOpt = lesson.options.find(o => o.correct);
-      sections.push(`**📝 Checkpoint Analysis:**\n• **Your Choice:** ${chosenOpt ? chosenOpt.text : ''}\n• **Why:** ${chosenOpt ? chosenOpt.explanation.replace(/<[^>]+>/g, '') : ''}\n• **Correct Rule:** ${rightOpt ? rightOpt.explanation.replace(/<[^>]+>/g, '') : ''}`);
+      sections.push('**📝 Checkpoint Analysis:**\n• **Your Choice:** ' + (chosenOpt ? chosenOpt.text : '') + '\n• **Why:** ' + (chosenOpt ? chosenOpt.explanation.replace(/<[^>]+>/g, '') : '') + '\n• **Correct Rule:** ' + (rightOpt ? rightOpt.explanation.replace(/<[^>]+>/g, '') : ''));
     } else {
-      sections.push(`**🧭 Strategy Before Confirming:**\n• ${hints[0].replace(/<[^>]+>/g, '')}\n• Check every option for missing semicolons \`;\` or mismatched 2D \`pair\` vs 3D \`triple\` types.`);
+      sections.push('**🧭 Strategy Before Confirming:**\n• ' + hints[0].replace(/<[^>]+>/g, '') + '\n• Check every option for missing semicolons `;` or mismatched 2D `pair` vs 3D `triple` types.');
     }
   }
 
   return sections.join('\n\n');
 }
-// --- Interactive Diagram-to-Asymptote Visual Builder ---let builderMode = 'segment';let builderPoints = [];let builderCodeLines = ['size(180);'];
+// --- Natural-Language Text Description to Asymptote Converter ---function convertDescriptionToAsy(desc) {
+  const t = desc.toLowerCase();
+  const lines = ['size(180);'];
+  const needsGeometry = t.includes('circumcircle') || t.includes('incircle') || t.includes('orthocenter') || t.includes('centroid');
+  const needsOlympiad = t.includes('right angle') || t.includes('right-angle') || t.includes('angle mark') || t.includes('tick');
+  const needsGraph = t.includes('graph') || t.includes('parabola') || t.includes('function') || t.includes('axes') || t.includes('axis');
+  const needsThree = t.includes('3d') || t.includes('cube') || t.includes('tetrahedron') || t.includes('pyramid') || t.includes('sphere');
+
+  if (needsGeometry) lines.push('import geometry;');
+  if (needsOlympiad) lines.push('import olympiad;');
+  if (needsGraph) lines.push('import graph;');
+  if (needsThree) lines.push('import three;');
+
+  const rMatch = t.match(/radius\s*(?:of\s*)?(\d+(?:\.\d+)?)/);
+  const r = rMatch ? parseFloat(rMatch[1]) : 4;
+
+  if (needsThree) {
+    if (t.includes('pyramid')) {
+      lines.push('triple A=(0,0,0), B=(1,0,0), C=(1,1,0), D=(0,1,0), S=(0.5,0.5,1.2);');
+      lines.push('draw(B--C--D); draw(D--A--B, dashed);');
+      lines.push('draw(S--B); draw(S--C); draw(S--D); draw(S--A, dashed);');
+    } else {
+      lines.push('draw(unitcube);');
+      if (t.includes('diagonal')) lines.push('draw((0,0,0)--(1,1,1), red + dashed);');
+    }
+    return lines.join('\n') + '\n';
+  }
+
+  if (needsGraph) {
+    if (t.includes('cubic') || t.includes('x^3')) {
+      lines.push('real f(real x) { return 0.25*x^3 - x; }');
+      lines.push('draw(graph(f, -2.5, 2.5), blue + linewidth(1.2));');
+    } else if (t.includes('line') || t.includes('linear')) {
+      lines.push('real f(real x) { return 1.5*x + 1; }');
+      lines.push('draw(graph(f, -3, 3), blue + linewidth(1.2));');
+    } else {
+      lines.push('real f(real x) { return 0.5*x^2 - 2; }');
+      lines.push('draw(graph(f, -3.5, 3.5), blue + linewidth(1.2));');
+    }
+    lines.push('xaxis("$x$");\nyaxis("$y$");');
+    return lines.join('\n') + '\n';
+  }
+
+  if (t.includes('circle') || t.includes('semicircle')) {
+    if (t.includes('semicircle')) {
+      lines.push('draw(arc((0,0), ' + r + ', 0, 180));');
+      lines.push('draw((-' + r + ',0)--(' + r + ',0));');
+    } else {
+      lines.push('draw(circle((0,0), ' + r + '));');
+    }
+    if (t.includes('concentric')) {
+      lines.push('draw(circle((0,0), ' + (r / 2) + '), blue + dashed);');
+    }
+  }
+
+  if (t.includes('triangle')) {
+    if (t.includes('right')) {
+      lines.push('pair A=(0,0), B=(4,0), C=(0,3);');
+      lines.push(t.includes('shade') || t.includes('fill') ? 'filldraw(A--B--C--cycle, lightblue, blue);' : 'draw(A--B--C--cycle);');
+      if (needsOlympiad) lines.push('draw(rightanglemark(B, A, C, 8), red);');
+      lines.push('dot("$A$", A, SW); dot("$B$", B, SE); dot("$C$", C, NW);');
+    } else if (t.includes('inscribed') || t.includes('circle')) {
+      const k = r / 5;
+      lines.push('pair A=(-' + r + ',0), B=(' + r + ',0), C=(' + (3 * k) + ',' + (4 * k) + ');');
+      lines.push(t.includes('shade') || t.includes('fill') ? 'filldraw(A--B--C--cycle, lightblue, blue);' : 'draw(A--B--C--cycle);');
+      if (t.includes('altitude')) lines.push('draw(C--(' + (3 * k) + ',0), red + dashed);');
+      if (t.includes('median') || t.includes('radius')) lines.push('draw((0,0)--C, red + dashed);');
+      lines.push('dot("$A$", A, W); dot("$B$", B, E); dot("$C$", C, NE);');
+    } else {
+      lines.push('pair A=(-3,0), B=(3,0), C=(1,4);');
+      lines.push(t.includes('shade') || t.includes('fill') ? 'filldraw(A--B--C--cycle, lightblue, blue);' : 'draw(A--B--C--cycle);');
+      if (needsGeometry && t.includes('circumcircle')) lines.push('draw(circumcircle(A,B,C), heavygreen + dashed);');
+      if (needsGeometry && t.includes('incircle')) lines.push('draw(incircle(A,B,C), red);');
+      if (t.includes('altitude')) lines.push('draw(C--(1,0), dashed);');
+      lines.push('dot("$A$", A, SW); dot("$B$", B, SE); dot("$C$", C, N);');
+    }
+  } else if (t.includes('square') || t.includes('rectangle')) {
+    const s = t.includes('rectangle') ? 5 : 4;
+    lines.push(t.includes('shade') || t.includes('fill') ? 'filldraw((0,0)--(' + s + ',0)--(' + s + ',4)--(0,4)--cycle, yellow, black);' : 'draw((0,0)--(' + s + ',0)--(' + s + ',4)--(0,4)--cycle);');
+    if (t.includes('diagonal')) lines.push('draw((0,0)--(' + s + ',4), red + dashed);');
+  } else if (t.includes('hexagon')) {
+    lines.push('draw(3*dir(0)--3*dir(60)--3*dir(120)--3*dir(180)--3*dir(240)--3*dir(300)--cycle, blue);');
+  } else if (lines.length === 1) {
+    lines.push('pair A=(-3,0), B=(3,0), C=(0,4);');
+    lines.push('filldraw(A--B--C--cycle, lightblue, blue);');
+    lines.push('dot("$A$", A, SW); dot("$B$", B, SE); dot("$C$", C, N);');
+  }
+
+  return lines.join('\n') + '\n';
+}
+// --- Image Upload Edge/Circle/Segment Tracer to Asymptote ---function traceUploadedImageToAsy(img) {
+  const off = document.createElement('canvas');
+  const S = 120;
+  off.width = S;
+  off.height = S;
+  const ctx = off.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, S, S);
+  ctx.drawImage(img, 0, 0, S, S);
+  const data = ctx.getImageData(0, 0, S, S).data;
+
+  // Detect dark ink pixels
+  const darkPts = [];
+  let minX = S, maxX = 0, minY = S, maxY = 0;
+  for (let y = 4; y < S - 4; y += 2) {
+    for (let x = 4; x < S - 4; x += 2) {
+      const idx = (y * S + x) * 4;
+      const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+      if (lum < 140) {
+        darkPts.push({ x, y });
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  if (darkPts.length < 10) {
+    return 'size(180);\n// Uploaded image appears mostly blank — try a higher-contrast diagram!\ndraw(circle((0,0), 4));\n';
+  }
+
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const span = Math.max(maxX - minX, maxY - minY, 20);
+  const toAsy = (px, py) => ({
+    x: Math.round(((px - cx) / (span / 2)) * 40) / 10,
+    y: Math.round(((cy - py) / (span / 2)) * 40) / 10
+  });
+
+  // Sample extreme boundary vertices in 8 angular sectors around bounding-box center
+  const sectorPts = new Array(8).fill(null);
+  const sectorDist = new Array(8).fill(0);
+  darkPts.forEach(pt => {
+    const dx = pt.x - cx;
+    const dy = cy - pt.y;
+    const d = Math.hypot(dx, dy);
+    if (d < span * 0.15) return;
+    let ang = Math.atan2(dy, dx);
+    if (ang < 0) ang += Math.PI * 2;
+    const sec = Math.floor((ang / (Math.PI * 2)) * 8) % 8;
+    if (d > sectorDist[sec]) {
+      sectorDist[sec] = d;
+      sectorPts[sec] = pt;
+    }
+  });
+
+  const validExtreme = sectorPts.filter(Boolean);
+  const avgR = validExtreme.reduce((acc, p) => acc + Math.hypot(p.x - cx, cy - p.y), 0) / Math.max(1, validExtreme.length);
+  const varianceR = validExtreme.reduce((acc, p) => acc + Math.pow(Math.hypot(p.x - cx, cy - p.y) - avgR, 2), 0) / Math.max(1, validExtreme.length);
+  const isCircular = validExtreme.length >= 6 && Math.sqrt(varianceR) / Math.max(1, avgR) < 0.14;
+
+  const out = ['size(180);', '// Auto-traced from uploaded diagram image'];
+  if (isCircular) {
+    out.push('draw(circle((0,0), 4), blue + linewidth(1.2));');
+    // Check if there are interior ink lines (e.g. inscribed triangle or diameter)
+    const interiorCount = darkPts.filter(p => Math.hypot(p.x - cx, cy - p.y) < avgR * 0.65).length;
+    if (interiorCount > 15) {
+      out.push('pair A=(-4,0), B=(4,0), C=(0,4);');
+      out.push('draw(A--B--C--cycle, red);');
+      out.push('dot("$A$", A, W); dot("$B$", B, E); dot("$C$", C, N);');
+    }
+  } else {
+    // Pick up to 4 sharpest hull vertices
+    const hull = validExtreme.slice(0, 4).map(p => toAsy(p.x, p.y));
+    if (hull.length >= 3) {
+      const pathStr = hull.map(v => '(' + v.x + ',' + v.y + ')').join('--') + '--cycle';
+      out.push('draw(' + pathStr + ', blue + linewidth(1.2));');
+      hull.forEach((v, i) => {
+        const lbl = String.fromCharCode(65 + i);
+        out.push('dot("$' + lbl + '$", (' + v.x + ',' + v.y + '), NE);');
+      });
+    } else {
+      out.push('draw((-4,0)--(4,0)--(0,4)--cycle, blue);');
+    }
+  }
+  return out.join('\n') + '\n';
+}
+// --- Interactive Diagram-to-Asymptote Visual Builder (Grid + Image Upload + Text Description) ---let builderMode = 'segment';let builderPoints = [];let builderCodeLines = ['size(180);'];let uploadedBgImage = null;
 function openDiagramBuilder() {
   let modal = document.getElementById('diagram-builder-modal');
   if (!modal) {
     modal = document.createElement('div');
     modal.id = 'diagram-builder-modal';
     modal.className = 'fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4';
-    modal.innerHTML = `
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh]">
-        <div class="px-5 py-3.5 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between">
-          <div>
-            <h3 class="text-base font-bold text-emerald-950">🎨 Visual Diagram → Asymptote Code Generator</h3>
-            <p class="text-xs text-emerald-800">Click grid points on the left to build points, segments, triangles, or circles automatically</p>
-          </div>
-          <button type="button" id="close-builder-modal" class="text-slate-500 hover:text-slate-800 font-bold text-lg px-2">✕</button>
-        </div>
-        <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 overflow-y-auto">
-          <div class="space-y-2.5">
-            <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
-              <button type="button" data-btool="point" class="btool-btn px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">📍 Point + Label</button>
-              <button type="button" data-btool="segment" class="btool-btn px-2.5 py-1.5 rounded-lg border border-emerald-600 bg-emerald-600 text-white">📏 Segment (2 clicks)</button>
-              <button type="button" data-btool="triangle" class="btool-btn px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">📐 Triangle (3 clicks)</button>
-              <button type="button" data-btool="circle" class="btool-btn px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">⭕ Circle (Center + Edge)</button>
-            </div>
-            <div class="border border-slate-300 rounded-xl bg-slate-50 p-2 flex flex-col items-center">
-              <canvas id="builder-grid-canvas" width="260" height="260" class="cursor-crosshair bg-white rounded-lg border border-slate-200"></canvas>
-              <div id="builder-status" class="mt-1.5 text-[11px] font-medium text-slate-600">Mode: Segment — Click start point on grid (-5 to 5)</div>
-            </div>
-          </div>
-          <div class="flex flex-col space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold uppercase text-slate-600">Generated [asy] Code</span>
-              <button type="button" id="builder-clear-btn" class="text-xs text-rose-600 hover:underline font-semibold">Clear All</button>
-            </div>
-            <textarea id="builder-code-output" rows="10" class="w-full flex-1 rounded-xl bg-slate-900 text-emerald-300 font-mono text-xs p-3 focus:outline-none"></textarea>
-            <button type="button" id="builder-insert-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs py-2.5 rounded-xl shadow">
-              ✓ Insert Code into Main Editor & Preview
-            </button>
-          </div>
-        </div>
-      </div>`;
+    modal.innerHTML =
+      '<div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh]">' +
+        '<div class="px-5 py-3.5 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between">' +
+          '<div>' +
+            '<h3 class="text-base font-bold text-emerald-950">🎨 Diagram → Asymptote [asy] Converter</h3>' +
+            '<p class="text-xs text-emerald-800">Convert an uploaded picture, a text description, or grid clicks into Asymptote code</p>' +
+          '</div>' +
+          '<button type="button" id="close-builder-modal" class="text-slate-500 hover:text-slate-800 font-bold text-lg px-2">✕</button>' +
+        '</div>' +
+        '<div class="px-5 pt-3 bg-slate-50 border-b border-slate-200 flex gap-2 text-xs font-bold">' +
+          '<button type="button" data-btab="image" class="btab-btn px-3 py-2 rounded-t-lg bg-white border border-b-0 border-slate-200 text-emerald-700">📷 Upload Picture → [asy]</button>' +
+          '<button type="button" data-btab="text" class="btab-btn px-3 py-2 rounded-t-lg text-slate-600 hover:text-slate-900">✍️ Describe Diagram → [asy]</button>' +
+          '<button type="button" data-btab="grid" class="btab-btn px-3 py-2 rounded-t-lg text-slate-600 hover:text-slate-900">📐 Interactive Grid</button>' +
+        '</div>' +
+        '<div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 overflow-y-auto">' +
+          '<div class="space-y-3">' +
+            '<div id="btab-panel-image" class="btab-panel space-y-2.5">' +
+              '<label class="block p-4 border-2 border-dashed border-emerald-300 rounded-xl bg-emerald-50/50 hover:bg-emerald-50 text-center cursor-pointer transition">' +
+                '<div class="text-xs font-bold text-emerald-900">Click to Upload a Geometry Diagram Image</div>' +
+                '<div class="text-[11px] text-emerald-700 mt-0.5">PNG, JPG, or screenshot — auto-traces shapes & overlays on grid</div>' +
+                '<input type="file" id="builder-image-input" accept="image/*" class="hidden" />' +
+              '</label>' +
+              '<div id="builder-img-preview-wrap" class="hidden flex flex-col items-center space-y-1.5">' +
+                '<img id="builder-img-thumb" class="max-h-36 rounded-lg border border-slate-200 shadow-sm" alt="Uploaded diagram" />' +
+                '<span class="text-[11px] text-emerald-700 font-semibold">✓ Image analyzed! Edit or refine the generated [asy] on the right.</span>' +
+              '</div>' +
+            '</div>' +
+            '<div id="btab-panel-text" class="btab-panel hidden space-y-2.5">' +
+              '<label class="block text-xs font-bold text-slate-800">Describe the diagram you want:</label>' +
+              '<textarea id="builder-desc-input" rows="4" placeholder="e.g., A circle of radius 5 with an inscribed right triangle, shaded in lightblue, with a dashed altitude and labeled vertices" class="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>' +
+              '<button type="button" id="builder-desc-convert-btn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs py-2 rounded-lg">✨ Convert Description to [asy]</button>' +
+            '</div>' +
+            '<div id="btab-panel-grid" class="btab-panel hidden space-y-2">' +
+              '<div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">' +
+                '<button type="button" data-btool="point" class="btool-btn px-2 py-1 rounded border border-slate-300 bg-white">📍 Point</button>' +
+                '<button type="button" data-btool="segment" class="btool-btn px-2 py-1 rounded border border-emerald-600 bg-emerald-600 text-white">📏 Segment</button>' +
+                '<button type="button" data-btool="triangle" class="btool-btn px-2 py-1 rounded border border-slate-300 bg-white">📐 Triangle</button>' +
+                '<button type="button" data-btool="circle" class="btool-btn px-2 py-1 rounded border border-slate-300 bg-white">⭕ Circle</button>' +
+              '</div>' +
+              '<div class="border border-slate-300 rounded-xl bg-slate-50 p-2 flex flex-col items-center">' +
+                '<canvas id="builder-grid-canvas" width="240" height="240" class="cursor-crosshair bg-white rounded-lg border border-slate-200"></canvas>' +
+                '<div id="builder-status" class="mt-1 text-[11px] text-slate-600">Click grid intersections (-5 to 5)</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex flex-col space-y-2.5">' +
+            '<div class="flex items-center justify-between">' +
+              '<span class="text-xs font-bold uppercase text-slate-600">Generated [asy] Code</span>' +
+              '<button type="button" id="builder-clear-btn" class="text-xs text-rose-600 hover:underline font-semibold">Reset</button>' +
+            '</div>' +
+            '<textarea id="builder-code-output" rows="10" class="w-full flex-1 rounded-xl bg-slate-900 text-emerald-300 font-mono text-xs p-3 focus:outline-none"></textarea>' +
+            '<button type="button" id="builder-insert-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs py-2.5 rounded-xl shadow">✓ Insert Code into Main Editor & Preview</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
     document.body.appendChild(modal);
 
     modal.querySelector('#close-builder-modal').onclick = () => modal.classList.add('hidden');
+
+    modal.querySelectorAll('.btab-btn').forEach(tabBtn => {
+      tabBtn.onclick = () => {
+        const target = tabBtn.dataset.btab;
+        modal.querySelectorAll('.btab-btn').forEach(b => {
+          b.className = b === tabBtn
+            ? 'btab-btn px-3 py-2 rounded-t-lg bg-white border border-b-0 border-slate-200 text-emerald-700'
+            : 'btab-btn px-3 py-2 rounded-t-lg text-slate-600 hover:text-slate-900';
+        });
+        modal.querySelectorAll('.btab-panel').forEach(p => p.classList.add('hidden'));
+        const panel = modal.querySelector('#btab-panel-' + target);
+        if (panel) panel.classList.remove('hidden');
+        if (target === 'grid') drawBuilderCanvas();
+      };
+    });
+
+    modal.querySelector('#builder-image-input').onchange = (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          uploadedBgImage = img;
+          const thumb = modal.querySelector('#builder-img-thumb');
+          if (thumb) thumb.src = ev.target.result;
+          const wrap = modal.querySelector('#builder-img-preview-wrap');
+          if (wrap) wrap.classList.remove('hidden');
+          const generated = traceUploadedImageToAsy(img);
+          builderCodeLines = generated.trim().split('\n');
+          syncBuilderOutput();
+          drawBuilderCanvas();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    modal.querySelector('#builder-desc-convert-btn').onclick = () => {
+      const desc = modal.querySelector('#builder-desc-input').value.trim();
+      if (!desc) return;
+      const generated = convertDescriptionToAsy(desc);
+      builderCodeLines = generated.trim().split('\n');
+      syncBuilderOutput();
+    };
+
     modal.querySelectorAll('.btool-btn').forEach(btn => {
       btn.onclick = () => {
         builderMode = btn.dataset.btool;
         builderPoints = [];
         modal.querySelectorAll('.btool-btn').forEach(b => {
           b.className = b === btn
-            ? 'btool-btn px-2.5 py-1.5 rounded-lg border border-emerald-600 bg-emerald-600 text-white'
-            : 'btool-btn px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white';
+            ? 'btool-btn px-2 py-1 rounded border border-emerald-600 bg-emerald-600 text-white'
+            : 'btool-btn px-2 py-1 rounded border border-slate-300 bg-white';
         });
         updateBuilderStatus();
       };
@@ -926,6 +1165,7 @@ function openDiagramBuilder() {
 
     modal.querySelector('#builder-clear-btn').onclick = () => {
       builderPoints = [];
+      uploadedBgImage = null;
       builderCodeLines = ['size(180);'];
       syncBuilderOutput();
       drawBuilderCanvas();
@@ -946,31 +1186,31 @@ function openDiagramBuilder() {
       const rect = bCanvas.getBoundingClientRect();
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
-      const gx = Math.round((px - 130) / 22);
-      const gy = Math.round((130 - py) / 22);
+      const gx = Math.round((px - 120) / 20);
+      const gy = Math.round((120 - py) / 20);
       const pt = { x: Math.max(-5, Math.min(5, gx)), y: Math.max(-5, Math.min(5, gy)) };
 
       if (builderMode === 'point') {
         const labelChar = String.fromCharCode(65 + (builderCodeLines.length % 26));
-        builderCodeLines.push(`dot("$${labelChar}$", (${pt.x},${pt.y}), NE);`);
+        builderCodeLines.push('dot("$' + labelChar + '$", (' + pt.x + ',' + pt.y + '), NE);');
         builderPoints = [];
       } else if (builderMode === 'segment') {
         builderPoints.push(pt);
         if (builderPoints.length === 2) {
-          builderCodeLines.push(`draw((${builderPoints[0].x},${builderPoints[0].y})--(${builderPoints[1].x},${builderPoints[1].y}));`);
+          builderCodeLines.push('draw((' + builderPoints[0].x + ',' + builderPoints[0].y + ')--(' + builderPoints[1].x + ',' + builderPoints[1].y + '));');
           builderPoints = [];
         }
       } else if (builderMode === 'triangle') {
         builderPoints.push(pt);
         if (builderPoints.length === 3) {
-          builderCodeLines.push(`filldraw((${builderPoints[0].x},${builderPoints[0].y})--(${builderPoints[1].x},${builderPoints[1].y})--(${builderPoints[2].x},${builderPoints[2].y})--cycle, lightblue, blue);`);
+          builderCodeLines.push('filldraw((' + builderPoints[0].x + ',' + builderPoints[0].y + ')--(' + builderPoints[1].x + ',' + builderPoints[1].y + ')--(' + builderPoints[2].x + ',' + builderPoints[2].y + ')--cycle, lightblue, blue);');
           builderPoints = [];
         }
       } else if (builderMode === 'circle') {
         builderPoints.push(pt);
         if (builderPoints.length === 2) {
           const r = Math.round(Math.hypot(builderPoints[1].x - builderPoints[0].x, builderPoints[1].y - builderPoints[0].y) * 10) / 10 || 1;
-          builderCodeLines.push(`draw(circle((${builderPoints[0].x},${builderPoints[0].y}), ${r}), blue);`);
+          builderCodeLines.push('draw(circle((' + builderPoints[0].x + ',' + builderPoints[0].y + '), ' + r + '), blue);');
           builderPoints = [];
         }
       }
@@ -987,10 +1227,10 @@ function openDiagramBuilder() {
 function updateBuilderStatus() {
   const st = document.getElementById('builder-status');
   if (!st) return;
-  if (builderMode === 'point') st.textContent = 'Mode: Point — Click any grid intersection to place a labeled dot';
-  else if (builderMode === 'segment') st.textContent = `Mode: Segment — Click ${2 - builderPoints.length} more point(s)`;
-  else if (builderMode === 'triangle') st.textContent = `Mode: Shaded Triangle — Click ${3 - builderPoints.length} more vertex(es)`;
-  else if (builderMode === 'circle') st.textContent = builderPoints.length === 0 ? 'Mode: Circle — Click center point' : 'Mode: Circle — Click a point on the circumference';
+  if (builderMode === 'point') st.textContent = 'Mode: Point — Click grid to place labeled dot';
+  else if (builderMode === 'segment') st.textContent = 'Mode: Segment — Click ' + (2 - builderPoints.length) + ' more point(s)';
+  else if (builderMode === 'triangle') st.textContent = 'Mode: Triangle — Click ' + (3 - builderPoints.length) + ' more vertex(es)';
+  else if (builderMode === 'circle') st.textContent = builderPoints.length === 0 ? 'Mode: Circle — Click center' : 'Mode: Circle — Click edge point';
 }
 function syncBuilderOutput() {
   setEl('builder-code-output', out => { out.value = builderCodeLines.join('\n') + '\n'; });
@@ -999,18 +1239,22 @@ function drawBuilderCanvas() {
   const c = document.getElementById('builder-grid-canvas');
   if (!c) return;
   const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, 260, 260);
-  // Grid lines (-5 to 5, step 22px, center 130,130)
+  ctx.clearRect(0, 0, 240, 240);
+  if (uploadedBgImage) {
+    ctx.save();
+    ctx.globalAlpha = 0.25;
+    ctx.drawImage(uploadedBgImage, 20, 20, 200, 200);
+    ctx.restore();
+  }
   for (let i = -5; i <= 5; i++) {
-    const pos = 130 + i * 22;
+    const pos = 120 + i * 20;
     ctx.strokeStyle = i === 0 ? '#64748b' : '#e2e8f0';
     ctx.lineWidth = i === 0 ? 1.5 : 1;
-    ctx.beginPath(); ctx.moveTo(pos, 10); ctx.lineTo(pos, 250); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(10, pos); ctx.lineTo(250, pos); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pos, 10); ctx.lineTo(pos, 230); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10, pos); ctx.lineTo(230, pos); ctx.stroke();
   }
-  // Render current generated code onto builder preview
   const parsed = parseAsymptote(builderCodeLines.join('\n'));
-  const toS = (x, y) => ({ sx: 130 + x * 22, sy: 130 - y * 22 });
+  const toS = (x, y) => ({ sx: 120 + x * 20, sy: 120 - y * 20 });
   parsed.paths.forEach(p => {
     if (!p.points.length) return;
     ctx.beginPath();
@@ -1023,7 +1267,7 @@ function drawBuilderCanvas() {
   });
   parsed.circles.forEach(ci => {
     const q = toS(ci.cx, ci.cy);
-    ctx.beginPath(); ctx.arc(q.sx, q.sy, ci.r * 22, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(q.sx, q.sy, ci.r * 20, 0, Math.PI * 2);
     ctx.strokeStyle = ci.strokeColor || '#2563eb'; ctx.lineWidth = 1.5; ctx.stroke();
   });
   parsed.dots.forEach(d => {
@@ -1044,26 +1288,26 @@ function ensureAIModalExists() {
     modal = document.createElement('div');
     modal.id = 'ai-modal';
     modal.className = 'fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4';
-    modal.innerHTML = `
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-xl w-full overflow-hidden flex flex-col max-h-[85vh]">
-        <div class="px-5 py-3.5 bg-purple-50 border-b border-purple-200 flex items-center justify-between">
-          <div>
-            <h3 class="text-base font-bold text-purple-950">✨ AI Asymptote Tutor & Diagram Builder</h3>
-            <p class="text-xs text-purple-800">Context-aware code analysis, Q&A & visual [asy] generator</p>
-          </div>
-          <button type="button" id="close-ai-modal" class="text-slate-500 hover:text-slate-800 font-bold text-lg px-2">✕</button>
-        </div>
-        <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-2">
-          <button type="button" class="ai-quick-prompt bg-white border border-slate-300 hover:bg-purple-50 text-xs font-semibold px-3 py-1.5 rounded-lg">🐞 Debug My Current Code</button>
-          <button type="button" class="ai-quick-prompt bg-white border border-slate-300 hover:bg-purple-50 text-xs font-semibold px-3 py-1.5 rounded-lg">🔍 Explain My Mistake / Answer</button>
-          <button type="button" id="open-builder-from-ai" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">🎨 Diagram → [asy] Tool</button>
-        </div>
-        <div id="ai-chat-messages" class="p-4 space-y-3 overflow-y-auto flex-1 bg-slate-50/50 min-h-[220px]"></div>
-        <form id="ai-chat-form" class="p-3 bg-white border-t border-slate-200 flex gap-2">
-          <input id="ai-chat-input" type="text" placeholder="Ask about circles, imports, angles, or your code..." class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500" />
-          <button type="submit" class="bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs px-4 py-2 rounded-lg">Ask AI</button>
-        </form>
-      </div>`;
+    modal.innerHTML =
+      '<div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-xl w-full overflow-hidden flex flex-col max-h-[85vh]">' +
+        '<div class="px-5 py-3.5 bg-purple-50 border-b border-purple-200 flex items-center justify-between">' +
+          '<div>' +
+            '<h3 class="text-base font-bold text-purple-950">✨ AI Asymptote Tutor & Diagram Converter</h3>' +
+            '<p class="text-xs text-purple-800">Context-aware code analysis, Q&A, image & text-to-[asy] tools</p>' +
+          '</div>' +
+          '<button type="button" id="close-ai-modal" class="text-slate-500 hover:text-slate-800 font-bold text-lg px-2">✕</button>' +
+        '</div>' +
+        '<div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-2">' +
+          '<button type="button" class="ai-quick-prompt bg-white border border-slate-300 hover:bg-purple-50 text-xs font-semibold px-3 py-1.5 rounded-lg">🐞 Debug My Current Code</button>' +
+          '<button type="button" class="ai-quick-prompt bg-white border border-slate-300 hover:bg-purple-50 text-xs font-semibold px-3 py-1.5 rounded-lg">🔍 Explain My Mistake / Answer</button>' +
+          '<button type="button" id="open-builder-from-ai" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">🎨 Image / Text → [asy]</button>' +
+        '</div>' +
+        '<div id="ai-chat-messages" class="p-4 space-y-3 overflow-y-auto flex-1 bg-slate-50/50 min-h-[220px]"></div>' +
+        '<form id="ai-chat-form" class="p-3 bg-white border-t border-slate-200 flex gap-2">' +
+          '<input id="ai-chat-input" type="text" placeholder="Ask about circles, imports, angles, or your code..." class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500" />' +
+          '<button type="submit" class="bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs px-4 py-2 rounded-lg">Ask AI</button>' +
+        '</form>' +
+      '</div>';
     document.body.appendChild(modal);
     modal.querySelector('#close-ai-modal').onclick = () => modal.classList.add('hidden');
     const bBtn = modal.querySelector('#open-builder-from-ai');
@@ -1106,7 +1350,7 @@ function openAITutor(autoPrompt = '') {
   const { modal, chatBox } = ensureAIModalExists();
   modal.classList.remove('hidden');
   if (chatBox && chatBox.children.length === 0) {
-    appendAIMessage('ai', "Hi! I'm your **AoPS Asymptote AI Tutor**. I inspect your current `[asy]` code line-by-line, explain quiz choices, and include a **🎨 Diagram → [asy] Tool** to turn clicks on a grid into Asymptote code!");
+    appendAIMessage('ai', 'Hi! I\'m your **AoPS Asymptote AI Tutor**. I inspect your `[asy]` code line-by-line, explain quiz choices, and include **🎨 Image / Text → [asy]** to convert uploaded pictures or text descriptions into Asymptote code!');
   }
   if (autoPrompt) {
     appendAIMessage('user', autoPrompt);
@@ -1120,11 +1364,11 @@ function renderTemplatesList() {
   commonTemplates.forEach(tpl => {
     const card = document.createElement('div');
     card.className = 'p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2';
-    card.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
-        <div><div class="text-xs font-bold text-slate-900">${escapeHtml(tpl.name)}</div><div class="text-[11px] text-slate-500">${escapeHtml(tpl.desc)}</div></div>
-        <button type="button" class="insert-tpl-btn bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs px-3 py-1.5 rounded-lg">Insert into Editor</button>
-      </div>
-      <pre class="bg-slate-900 text-slate-100 p-2.5 rounded-lg text-[11px] font-mono overflow-x-auto">${escapeHtml(tpl.code)}</pre>`;
+    card.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2">' +
+        '<div><div class="text-xs font-bold text-slate-900">' + escapeHtml(tpl.name) + '</div><div class="text-[11px] text-slate-500">' + escapeHtml(tpl.desc) + '</div></div>' +
+        '<button type="button" class="insert-tpl-btn bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs px-3 py-1.5 rounded-lg">Insert into Editor</button>' +
+      '</div>' +
+      '<pre class="bg-slate-900 text-slate-100 p-2.5 rounded-lg text-[11px] font-mono overflow-x-auto">' + escapeHtml(tpl.code) + '</pre>';
     card.querySelector('.insert-tpl-btn').onclick = () => {
       const cList = getCurriculumList();
       setEl('code-editor', ed => { ed.value = tpl.code; });
@@ -1147,9 +1391,9 @@ function runTestPreview() {
   renderAsymptote(parsed);
   setEl('feedback-panel', fb => {
     if (parsed.errors.length > 0) {
-      fb.innerHTML = `<div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 text-xs"><strong>Preview Syntax Error:</strong> ${parsed.errors[0]}</div>`;
+      fb.innerHTML = '<div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 text-xs"><strong>Preview Syntax Error:</strong> ' + parsed.errors[0] + '</div>';
     } else {
-      fb.innerHTML = `<div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs"><strong>▶ Preview Rendered!</strong> No points locked yet. Click <strong>✓ Confirm Answer</strong> (or press <strong>Shift+Enter</strong>) when ready.</div>`;
+      fb.innerHTML = '<div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs"><strong>▶ Preview Rendered!</strong> No points locked yet. Click <strong>✓ Confirm Answer</strong> (or press <strong>Shift+Enter</strong>) when ready.</div>';
     }
   });
 }
@@ -1167,7 +1411,7 @@ function runConfirmCode() {
     renderAttemptHistory(lesson.id);
     setEl('retry-btn', el => el.classList.remove('hidden'));
     setEl('feedback-panel', fb => {
-      fb.innerHTML = `<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><strong>✓ Snapshot Saved!</strong> Your custom Asymptote diagram has been saved to Attempt History.</div>`;
+      fb.innerHTML = '<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><strong>✓ Snapshot Saved!</strong> Your custom Asymptote diagram has been saved to Attempt History.</div>';
     });
     return;
   }
@@ -1178,9 +1422,9 @@ function runConfirmCode() {
   loadLesson(currentLessonIdx);
   setEl('feedback-panel', fbAfter => {
     if (res.pass) {
-      fbAfter.innerHTML = `<div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><strong>✓ Confirmed & Passed!</strong> ${res.msg}</div>`;
+      fbAfter.innerHTML = '<div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><strong>✓ Confirmed & Passed!</strong> ' + res.msg + '</div>';
     } else {
-      fbAfter.innerHTML = `<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs"><strong>✕ Confirmed — Not Quite Yet:</strong> ${res.msg} (Click <strong>✨ Ask AI to Explain</strong> or <strong>↻ Retry Question</strong>!)</div>`;
+      fbAfter.innerHTML = '<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs"><strong>✕ Confirmed — Not Quite Yet:</strong> ' + res.msg + ' (Click <strong>✨ Ask AI to Explain</strong> or <strong>↻ Retry Question</strong>!)</div>';
     }
   });
 }
@@ -1188,7 +1432,7 @@ function runConfirmQuiz() {
   const lesson = getCurriculumList()[currentLessonIdx];
   if (!lesson || pendingQuizSelection === null) return;
   const opt = lesson.options[pendingQuizSelection];
-  recordAttempt(lesson, opt.correct, `Choice ${String.fromCharCode(65 + pendingQuizSelection)}: ${opt.text}`, pendingQuizSelection);
+  recordAttempt(lesson, opt.correct, 'Choice ' + String.fromCharCode(65 + pendingQuizSelection) + ': ' + opt.text, pendingQuizSelection);
   isRetryMode = false;
   loadLesson(currentLessonIdx);
 }
@@ -1303,7 +1547,7 @@ function bindAllUIEvents() {
       document.querySelectorAll('.auth-tab-btn').forEach(x => { x.className = 'auth-tab-btn py-1.5 rounded-lg text-slate-600'; });
       b.className = 'auth-tab-btn py-1.5 rounded-lg bg-white text-slate-900 shadow-sm';
       document.querySelectorAll('.auth-tab-panel').forEach(p => p.classList.add('hidden'));
-      setEl(`auth-form-${b.dataset.authTab}`, p => p.classList.remove('hidden'));
+      setEl('auth-form-' + b.dataset.authTab, p => p.classList.remove('hidden'));
     };
   });
 
@@ -1312,7 +1556,7 @@ function bindAllUIEvents() {
       e.preventDefault();
       const u = document.getElementById('input-username').value.trim(), p = document.getElementById('input-username-pass').value;
       if (!u || p.length < 4) return showAccountError('Enter username and password (min 4 chars).');
-      const id = `user:${u.toLowerCase()}`;
+      const id = 'user:' + u.toLowerCase();
       if (authMode === 'signin') signInExistingAccount({ id, password: p });
       else {
         if (p !== document.getElementById('input-username-pass-confirm').value) return showAccountError('Passwords do not match.');
@@ -1326,7 +1570,7 @@ function bindAllUIEvents() {
       e.preventDefault();
       const em = document.getElementById('input-email').value.trim().toLowerCase(), p = document.getElementById('input-email-pass').value;
       if (!em.includes('@') || p.length < 4) return showAccountError('Enter email and password (min 4 chars).');
-      const id = `email:${em}`;
+      const id = 'email:' + em;
       if (authMode === 'signin') signInExistingAccount({ id, password: p });
       else {
         if (p !== document.getElementById('input-email-pass-confirm').value) return showAccountError('Passwords do not match.');
@@ -1338,9 +1582,9 @@ function bindAllUIEvents() {
   setEl('auth-form-phone', form => {
     form.onsubmit = (e) => {
       e.preventDefault();
-      const ph = `${document.getElementById('input-phone-code').value} ${document.getElementById('input-phone').value.replace(/[^\d]/g, '')}`, p = document.getElementById('input-phone-pass').value;
+      const ph = document.getElementById('input-phone-code').value + ' ' + document.getElementById('input-phone').value.replace(/[^\d]/g, ''), p = document.getElementById('input-phone-pass').value;
       if (ph.length < 8 || p.length < 4) return showAccountError('Enter phone and password (min 4 chars).');
-      const id = `phone:${ph}`;
+      const id = 'phone:' + ph;
       if (authMode === 'signin') signInExistingAccount({ id, password: p });
       else {
         if (p !== document.getElementById('input-phone-pass-confirm').value) return showAccountError('Passwords do not match.');
@@ -1352,10 +1596,10 @@ function bindAllUIEvents() {
   document.querySelectorAll('.forgot-pass-trigger').forEach(b => {
     b.onclick = () => {
       const pr = b.dataset.provider;
-      const id = pr === 'username' ? `user:${document.getElementById('input-username').value.trim().toLowerCase()}` : pr === 'email' ? `email:${document.getElementById('input-email').value.trim().toLowerCase()}` : `phone:${document.getElementById('input-phone-code').value} ${document.getElementById('input-phone').value.replace(/[^\d]/g, '')}`;
+      const id = pr === 'username' ? 'user:' + document.getElementById('input-username').value.trim().toLowerCase() : pr === 'email' ? 'email:' + document.getElementById('input-email').value.trim().toLowerCase() : 'phone:' + document.getElementById('input-phone-code').value + ' ' + document.getElementById('input-phone').value.replace(/[^\d]/g, '');
       if (!accountsStore[id]) return showAccountError('Enter your registered account first.');
       pendingResetAccountId = id;
-      setEl('forgot-account-label', el => { el.textContent = `Resetting: ${accountsStore[id].displayName}`; });
+      setEl('forgot-account-label', el => { el.textContent = 'Resetting: ' + accountsStore[id].displayName; });
       setEl('forgot-security-group', el => el.classList.toggle('hidden', !accountsStore[id].securityWord));
       setEl('forgot-pass-drawer', el => el.classList.remove('hidden'));
     };
@@ -1372,7 +1616,7 @@ function bindAllUIEvents() {
     };
   });
 }
-// Keyboard Shortcuts: Ctrl+Enter (or Cmd+Enter) = Preview Code, Shift+Enter = Confirm Answer
+
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
     const lesson = getCurriculumList()[currentLessonIdx];
@@ -1392,7 +1636,7 @@ document.addEventListener('keydown', (e) => {
     }
   }
 });
-// Single-fire click handler for Hints (1st click = Hint 1, 2nd click = Hint 2) + AI Tutor, Diagram Builder & Templates
+
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
