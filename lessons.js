@@ -1,5 +1,3 @@
-# lessons.js (No-Spoiler Challenge Prompts Edition)
-
 function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 const coreLessons = [
   {
