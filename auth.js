@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'asy_mastery_accounts_v3';const LEGACY_KEYS = ['asy_mastery_accounts_v2', 'asy_mastery_accounts_v1'];const ACTIVE_USER_KEY = 'asy_mastery_active_user_v3';const LEGACY_ACTIVE_KEYS = ['asy_mastery_active_user_v2', 'asy_mastery_active_user_v1'];const NPOINT_URL_STORAGE_KEY = 'asy_mastery_npoint_url_v1';const DEFAULT_NPOINT_BIN_URL = 'https://api.npoint.io/c56be7ef5714f8675766';const GUEST_ID = 'guest:anonymous';
+const STORAGE_KEY = 'asy_mastery_accounts_v3';const LEGACY_KEYS = ['asy_mastery_accounts_v2', 'asy_mastery_accounts_v1'];const ACTIVE_USER_KEY = 'asy_mastery_active_user_v3';const LEGACY_ACTIVE_KEYS = ['asy_mastery_active_user_v2', 'asy_mastery_active_user_v1'];const DEFAULT_NPOINT_BIN_URL = 'https://api.npoint.io/c56be7ef5714f8675766';const GUEST_ID = 'guest:anonymous';
 let accountsStore = {};let currentAccountId = GUEST_ID;let currentLessonIdx = 0;let skillMastery = {};let attemptHistory = {};let totalEP = 0;let currentStreak = 0;let savedCodeMap = {};let pendingResetAccountId = null;let authMode = 'signin';let cloudSyncTimer = null;
 function escapeHtml(str) {
   return String(str)
@@ -7,25 +7,13 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 function getNpointUrl() {
-  if (DEFAULT_NPOINT_BIN_URL && DEFAULT_NPOINT_BIN_URL.trim()) {
-    return DEFAULT_NPOINT_BIN_URL.trim();
-  }
-  try {
-    return (localStorage.getItem(NPOINT_URL_STORAGE_KEY) || '').trim();
-  } catch (e) {
-    return '';
-  }
-}
-function setNpointUrl(url) {
-  try {
-    localStorage.setItem(NPOINT_URL_STORAGE_KEY, (url || '').trim());
-  } catch (e) {}
+  return (DEFAULT_NPOINT_BIN_URL || '').trim();
 }
 function updateCloudStatusBadge(text, colorClass) {
   const badge = document.getElementById('npoint-status-badge');
   if (!badge) return;
   badge.textContent = text;
-  badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full ' + (colorClass || 'bg-slate-100 text-slate-600');
+  badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full ' + (colorClass || 'bg-emerald-50 text-emerald-700');
 }
 function mergeRemoteAccounts(remoteAccounts) {
   if (!remoteAccounts || typeof remoteAccounts !== 'object') return false;
@@ -47,7 +35,7 @@ function mergeRemoteAccounts(remoteAccounts) {
   }
   return changed;
 }
-async function pullFromNpoint(silent) {
+async function pullFromNpoint() {
   const url = getNpointUrl();
   if (!url) return false;
   updateCloudStatusBadge('☁️ Syncing...', 'bg-blue-50 text-blue-700');
@@ -67,11 +55,10 @@ async function pullFromNpoint(silent) {
       }
       renderAccountList();
     }
-    updateCloudStatusBadge('☁️ Cloud Synced', 'bg-emerald-50 text-emerald-700');
+    updateCloudStatusBadge('☁️ Auto-Synced', 'bg-emerald-50 text-emerald-700');
     return true;
   } catch (err) {
-    updateCloudStatusBadge('⚠️ Sync Offline', 'bg-amber-50 text-amber-700');
-    if (!silent) showAccountError('Could not connect to npoint.io URL. Check the link and try again.');
+    updateCloudStatusBadge('⚠️ Offline Mode', 'bg-amber-50 text-amber-700');
     return false;
   }
 }
@@ -93,42 +80,71 @@ function schedulePushToNpoint() {
         body: JSON.stringify({ accounts: payloadAccounts, lastSynced: Date.now() })
       });
       if (res.ok) {
-        updateCloudStatusBadge('☁️ Saved to Cloud', 'bg-emerald-50 text-emerald-700');
+        updateCloudStatusBadge('☁️ Auto-Saved', 'bg-emerald-50 text-emerald-700');
       } else {
-        updateCloudStatusBadge('⚠️ Cloud Save Failed', 'bg-amber-50 text-amber-700');
+        updateCloudStatusBadge('⚠️ Sync Retry Pending', 'bg-amber-50 text-amber-700');
       }
     } catch (e) {
-      updateCloudStatusBadge('⚠️ Sync Offline', 'bg-amber-50 text-amber-700');
+      updateCloudStatusBadge('⚠️ Offline Mode', 'bg-amber-50 text-amber-700');
     }
-  }, 800);
+  }, 600);
 }
-function ensureCloudSyncUI() {
-  const modalBody = document.querySelector('#account-modal .overflow-y-auto');
-  if (!modalBody || document.getElementById('npoint-sync-box')) return;
-  const box = document.createElement('div');
-  box.id = 'npoint-sync-box';
-  box.className = 'p-3 rounded-xl bg-sky-50/80 border border-sky-200 space-y-2 text-xs';
-  box.innerHTML =
-    '<div class="flex items-center justify-between gap-2">' +
-      '<span class="font-bold text-sky-950">☁️ Cross-Device Cloud Sync (npoint.io)</span>' +
-      '<span id="npoint-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">' + (getNpointUrl() ? '☁️ Connected' : 'Local Only') + '</span>' +
-    '</div>' +
-    '<p class="text-[11px] text-sky-900 leading-relaxed">Paste your free <a href="https://www.npoint.io/" target="_blank" rel="noopener noreferrer" class="underline font-semibold">npoint.io</a> API URL below so your account and progress sync automatically across phone, computer, and Incognito tabs.</p>' +
-    '<div class="flex flex-col sm:flex-row gap-1.5">' +
-      '<input id="npoint-url-input" type="url" placeholder="https://api.npoint.io/your-bin-id" value="' + escapeHtml(getNpointUrl()) + '" class="flex-1 rounded-lg border border-sky-300 bg-white px-2.5 py-1.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-sky-500" />' +
-      '<button type="button" id="save-npoint-btn" class="bg-sky-600 hover:bg-sky-500 text-white font-semibold px-3 py-1.5 rounded-lg transition whitespace-nowrap">Save &amp; Sync</button>' +
-    '</div>';
-  modalBody.appendChild(box);
-  document.getElementById('save-npoint-btn').onclick = async () => {
-    const newUrl = document.getElementById('npoint-url-input').value.trim();
-    setNpointUrl(newUrl);
-    if (!newUrl) {
-      updateCloudStatusBadge('Local Only', 'bg-slate-100 text-slate-600');
-      return;
+function configureBrowserPasswordAutofill() {
+  const formConfigs = [
+    { formId: 'auth-form-username', userId: 'input-username', userType: 'username', passId: 'input-username-pass', confirmId: 'input-username-pass-confirm' },
+    { formId: 'auth-form-email', userId: 'input-email', userType: 'email', passId: 'input-email-pass', confirmId: 'input-email-pass-confirm' },
+    { formId: 'auth-form-phone', userId: 'input-phone', userType: 'tel', passId: 'input-phone-pass', confirmId: 'input-phone-pass-confirm' }
+  ];
+  const passAutocomplete = authMode === 'signup' ? 'new-password' : 'current-password';
+  for (const cfg of formConfigs) {
+    const formEl = document.getElementById(cfg.formId);
+    if (formEl) {
+      formEl.setAttribute('method', 'post');
+      formEl.setAttribute('action', '#');
+      formEl.setAttribute('autocomplete', 'on');
     }
-    const ok = await pullFromNpoint(false);
-    if (ok) schedulePushToNpoint();
-  };
+    const userEl = document.getElementById(cfg.userId);
+    if (userEl) {
+      userEl.setAttribute('name', cfg.userType);
+      userEl.setAttribute('autocomplete', cfg.userType);
+    }
+    const passEl = document.getElementById(cfg.passId);
+    if (passEl) {
+      passEl.setAttribute('name', 'password');
+      passEl.setAttribute('autocomplete', passAutocomplete);
+    }
+    const confirmEl = document.getElementById(cfg.confirmId);
+    if (confirmEl) {
+      confirmEl.setAttribute('name', 'confirm-password');
+      confirmEl.setAttribute('autocomplete', 'new-password');
+    }
+  }
+}
+async function promptBrowserSavePassword(credentialId, displayName, password) {
+  if (!password) return;
+  try {
+    if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
+      const cred = new window.PasswordCredential({
+        id: credentialId,
+        name: displayName || credentialId,
+        password: password
+      });
+      await navigator.credentials.store(cred);
+    }
+  } catch (e) {}
+}
+function ensureCloudSyncBadge() {
+  const header = document.querySelector('#saved-accounts-list');
+  if (!header || !header.parentElement || document.getElementById('npoint-status-badge')) return;
+  const labelRow = header.parentElement.querySelector('div');
+  if (labelRow) {
+    labelRow.classList.add('flex', 'items-center', 'justify-between');
+    const badge = document.createElement('span');
+    badge.id = 'npoint-status-badge';
+    badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+    badge.textContent = '☁️ Cloud Auto-Sync';
+    labelRow.appendChild(badge);
+  }
 }
 function setAuthMode(mode) {
   authMode = mode;
@@ -142,6 +158,7 @@ function setAuthMode(mode) {
   if (sUp) sUp.className = !isSignIn ? 'py-2 px-3 rounded-lg bg-emerald-600 text-white shadow-sm' : 'py-2 px-3 rounded-lg text-slate-600';
   document.querySelectorAll('.signin-only-field').forEach(el => el.classList.toggle('hidden', !isSignIn));
   document.querySelectorAll('.signup-only-field').forEach(el => el.classList.toggle('hidden', isSignIn));
+  configureBrowserPasswordAutofill();
 }
 function migrateLegacyAccounts() {
   let migrated = false;
@@ -221,10 +238,11 @@ function loadStorage() {
 
   currentAccountId = (savedActive && accountsStore[savedActive]) ? savedActive : GUEST_ID;
   syncStateFromAccount(currentAccountId);
-  ensureCloudSyncUI();
+  configureBrowserPasswordAutofill();
+  ensureCloudSyncBadge();
   if (didMigrate) saveStorage();
   if (getNpointUrl()) {
-    pullFromNpoint(true);
+    pullFromNpoint();
   }
 }
 function saveStorage() {
@@ -291,11 +309,11 @@ async function signInExistingAccount({ id, password }) {
   saveStorage();
   let existing = findMatchingAccount(id);
   if (!existing && getNpointUrl()) {
-    await pullFromNpoint(true);
+    await pullFromNpoint();
     existing = findMatchingAccount(id);
   }
   if (!existing) {
-    showAccountError('Account not found yet. If this is a new device, either paste your npoint.io URL below or click "Sign Up (New)" to create it!');
+    showAccountError('Account not found yet. Click "Sign Up (New)" to create your cloud-synced account!');
     return false;
   }
   if (existing.password && existing.password !== password) {
@@ -307,12 +325,14 @@ async function signInExistingAccount({ id, password }) {
   if (typeof loadLesson === 'function') loadLesson(currentLessonIdx);
   renderAccountList();
   document.getElementById('account-modal').classList.add('hidden');
+  const rawLoginHandle = existing.displayName || existing.id.split(':').slice(1).join(':');
+  await promptBrowserSavePassword(rawLoginHandle, existing.displayName, password);
   return true;
 }
 async function signUpNewAccount({ id, displayName, provider, password, securityWord = '' }) {
   saveStorage();
   if (getNpointUrl()) {
-    await pullFromNpoint(true);
+    await pullFromNpoint();
   }
   const existing = findMatchingAccount(id);
   if (existing) {
@@ -328,10 +348,12 @@ async function signUpNewAccount({ id, displayName, provider, password, securityW
   if (typeof loadLesson === 'function') loadLesson(currentLessonIdx);
   renderAccountList();
   document.getElementById('account-modal').classList.add('hidden');
+  const rawLoginHandle = displayName || id.split(':').slice(1).join(':');
+  await promptBrowserSavePassword(rawLoginHandle, displayName, password);
   return true;
 }
 function renderAccountList() {
-  ensureCloudSyncUI();
+  ensureCloudSyncBadge();
   const listEl = document.getElementById('saved-accounts-list');
   if (!listEl) return;
   listEl.innerHTML = '';
