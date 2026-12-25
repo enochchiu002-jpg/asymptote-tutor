@@ -1,3 +1,5 @@
+# lessons.js (No-Spoiler Challenge Prompts Edition)
+
 function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 const coreLessons = [
   {
@@ -14,9 +16,9 @@ const coreLessons = [
 draw((0,0)--(3,0)--(0,4)--cycle);</pre>
       </div>`,
     challengeHeading: 'Skill 1.1 Practice: Construct a Closed Square',
-    challengePrompt: 'Using <code>size(150);</code> and <code>draw(...);</code>, draw a square with vertices at <code>(0,0)</code>, <code>(4,0)</code>, <code>(4,4)</code>, and <code>(0,4)</code> closed with <code>--cycle</code>.',
+    challengePrompt: 'Set the canvas scale to 150 and draw a closed square with vertices at <code>(0,0)</code>, <code>(4,0)</code>, <code>(4,4)</code>, and <code>(0,4)</code>.',
     hints: ['Connect all four vertices counterclockwise using <code>--</code>.', 'Close the loop with <code>--cycle</code> inside <code>draw(...);</code>.'],
-    starterCode: 'size(150);\n// Draw a closed 4x4 square starting at (0,0)\n',
+    starterCode: 'size(150);\n// Construct a closed 4x4 square starting at (0,0)\n',
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
       const poly = p.paths.find(x => x.closed && x.points.length >= 4);
@@ -42,9 +44,9 @@ draw(circle((1,1), 3));
 draw((1,-2)--(1,4), blue + dashed);</pre>
       </div>`,
     challengeHeading: 'Skill 1.2 Practice: Circle of Radius 5 & Dashed Radius',
-    challengePrompt: 'Draw a circle centered at <code>(0,0)</code> with <strong>radius 5</strong>, and a <strong>dashed</strong> radius from <code>(0,0)</code> to <code>(5,0)</code>.',
+    challengePrompt: 'Draw a circle centered at <code>(0,0)</code> with <strong>radius 5</strong>, and add a <strong>dashed</strong> radius connecting <code>(0,0)</code> to <code>(5,0)</code>.',
     hints: ['Use <code>draw(circle((0,0), 5));</code>.', 'Add <code>draw((0,0)--(5,0), dashed);</code>.'],
-    starterCode: 'size(150);\n// 1. Circle at (0,0) radius 5\n// 2. Dashed radius (0,0)--(5,0)\n',
+    starterCode: 'size(150);\n// 1. Circle centered at (0,0) of radius 5\n// 2. Dashed radius from (0,0) to (5,0)\n',
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
       if (!p.circles.some(c => Math.abs(c.cx) < 0.01 && Math.abs(c.cy) < 0.01 && Math.abs(c.r - 5) < 0.01)) return { pass: false, msg: 'Draw <code>circle((0,0), 5)</code>.' };
@@ -70,9 +72,9 @@ draw(circumcircle(P, Q, R), heavygreen + dashed);
 draw(incircle(P, Q, R), purple);</pre>
       </div>`,
     challengeHeading: 'Skill 2.1 Practice: Circumcircle & Incircle of a 3-4-5 Triangle',
-    challengePrompt: 'Using <code>import geometry;</code> and <code>A=(0,0)</code>, <code>B=(4,0)</code>, <code>C=(0,3)</code>, draw <code>A--B--C--cycle</code>, its <code>blue</code> <code>circumcircle(A, B, C)</code>, and its <code>red</code> <code>incircle(A, B, C)</code>.',
+    challengePrompt: 'Import the Euclidean geometry module and draw right triangle <code>A=(0,0)</code>, <code>B=(4,0)</code>, <code>C=(0,3)</code> along with its <strong>blue</strong> circumscribed circle and its <strong>red</strong> inscribed circle.',
     hints: ['Use <code>draw(circumcircle(A, B, C), blue);</code>.', 'Use <code>draw(incircle(A, B, C), red);</code>.'],
-    starterCode: 'size(150);\nimport geometry;\npair A=(0,0), B=(4,0), C=(0,3);\ndraw(A--B--C--cycle);\n// Draw blue circumcircle and red incircle\n',
+    starterCode: 'size(150);\nimport geometry;\npair A=(0,0), B=(4,0), C=(0,3);\ndraw(A--B--C--cycle);\n// Construct the blue circumcircle and red incircle of triangle ABC\n',
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
       const hasCircum = p.circles.some(c => Math.abs(c.cx - 2) < 0.05 && Math.abs(c.cy - 1.5) < 0.05 && Math.abs(c.r - 2.5) < 0.05);
@@ -99,9 +101,9 @@ draw(L--M--N--cycle);
 draw(rightanglemark(L, M, N, 8), blue);</pre>
       </div>`,
     challengeHeading: 'Skill 2.2 Practice: Right-Angle Box with import olympiad',
-    challengePrompt: 'Using <code>import olympiad;</code> and <code>A=(0,0)</code>, <code>B=(4,0)</code>, <code>C=(0,3)</code>, draw triangle <code>A--B--C--cycle</code> and mark the 90° angle at <code>A</code> using <code>draw(rightanglemark(B, A, C, 8), red);</code>.',
+    challengePrompt: 'Import the olympiad module, draw right triangle <code>A=(0,0)</code>, <code>B=(4,0)</code>, <code>C=(0,3)</code>, and add a <strong>red</strong> right-angle box mark at vertex <code>A</code>.',
     hints: ['Keep <code>import olympiad;</code> at the top.', 'Add <code>draw(rightanglemark(B, A, C, 8), red);</code> where A is the middle vertex.'],
-    starterCode: 'size(150);\nimport olympiad;\npair A=(0,0), B=(4,0), C=(0,3);\ndraw(A--B--C--cycle);\n// Mark the right angle at A\n',
+    starterCode: 'size(150);\nimport olympiad;\npair A=(0,0), B=(4,0), C=(0,3);\ndraw(A--B--C--cycle);\n// Add a red right-angle box mark at vertex A\n',
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
       if (!p.paths.some(x => x.points.length >= 3 && !x.closed)) return { pass: false, msg: 'Call <code>draw(rightanglemark(B, A, C, 8), red);</code>.' };
@@ -125,9 +127,9 @@ draw(graph(g, -2.5, 2.5), red + linewidth(1.2));
 xaxis("$x$"); yaxis("$y$");</pre>
       </div>`,
     challengeHeading: 'Skill 2.3 Practice: Plot a Parabola with import graph',
-    challengePrompt: 'Using <code>import graph;</code>, define <code>real f(real x) { return 0.5*x^2; }</code>, plot it on <code>[-3, 3]</code> in <code>blue</code> using <code>draw(graph(f, -3, 3), blue);</code>, and draw <code>xaxis("$x$");</code> and <code>yaxis("$y$");</code>.',
+    challengePrompt: 'Import the graphing module, define the parabola <code>f(x) = 0.5x²</code>, plot it on the interval <code>[-3, 3]</code> in <strong>blue</strong>, and render both the x-axis and y-axis.',
     hints: ['Define <code>real f(real x) { return 0.5*x^2; }</code>.', 'Call <code>draw(graph(f, -3, 3), blue);</code> along with <code>xaxis("$x$"); yaxis("$y$");</code>.'],
-    starterCode: 'size(150);\nimport graph;\n// Define f(x) = 0.5*x^2, plot on [-3, 3], and add axes\n',
+    starterCode: 'size(150);\nimport graph;\n// Define f(x) = 0.5*x^2, plot on [-3, 3] in blue, and add x and y axes\n',
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
       if (p.paths.length < 3) return { pass: false, msg: 'Include <code>draw(graph(f, -3, 3), blue);</code>, <code>xaxis("$x$");</code>, and <code>yaxis("$y$");</code>.' };
@@ -165,7 +167,7 @@ const unitSpecs = [
          <li><strong>Combining Attributes:</strong> Join color and line style with <code>+</code>, such as <code>purple + linewidth(1.5)</code>.</li>
        </ul>`,
       'size(150);\ndraw((-3,0)--(3,0), orange + linewidth(2));',
-      'Draw a <code>purple</code> circle of radius 3 centered at <code>(0,0)</code>.'
+      'Draw a <strong>purple</strong> circle of radius 3 centered at <code>(0,0)</code>.'
     ],
     [
       'Linewidth & Stroke Thickness',
@@ -176,7 +178,7 @@ const unitSpecs = [
          <li><strong>Visual Hierarchy:</strong> Keep main geometry at <code>linewidth(1.5)</code>–<code>linewidth(2)</code> and auxiliary lines at default width.</li>
        </ul>`,
       'size(150);\ndraw((0,-3)--(0,3), blue + linewidth(2.5));',
-      'Draw a horizontal segment <code>(-4,0)--(4,0)</code> styled with <code>red + linewidth(2)</code>.'
+      'Draw a horizontal segment from <code>(-4,0)</code> to <code>(4,0)</code> styled in <strong>red</strong> with a stroke thickness of <code>2</code>.'
     ],
     [
       'Fill vs. Filldraw Layering Order',
@@ -187,7 +189,7 @@ const unitSpecs = [
          <li><strong>Closed Paths Required:</strong> Always close your polygon with <code>--cycle</code> before filling.</li>
        </ul>`,
       'size(150);\nfilldraw((-2,-2)--(2,-2)--(2,2)--(-2,2)--cycle, yellow, red);',
-      'Use <code>filldraw((0,0)--(4,0)--(2,3)--cycle, lightblue, blue);</code> to shade a triangle.'
+      'Shade a closed triangle with vertices <code>(0,0)</code>, <code>(4,0)</code>, and <code>(2,3)</code> filled in <strong>lightblue</strong> with a <strong>blue</strong> outline.'
     ],
     [
       'Importing patterns: Hatching & Textures',
@@ -197,7 +199,7 @@ const unitSpecs = [
          <li><strong>Hatch Syntax:</strong> Load <code>import patterns;</code> at the top of your file, or use solid pastel fills like <code>yellow</code> and <code>lightblue</code> for clean screen contrast.</li>
        </ul>`,
       'size(150);\nfilldraw((-3,0)--(0,3)--(3,0)--(0,-3)--cycle, lightgreen, heavygreen);',
-      'Shade a 3×3 square at <code>(0,0)</code> using <code>filldraw((0,0)--(3,0)--(3,3)--(0,3)--cycle, yellow, black);</code>.'
+      'Shade a closed 3×3 square anchored at <code>(0,0)</code> with a <strong>yellow</strong> interior and a <strong>black</strong> border.'
     ],
     [
       'Concentric Rings & Annulus Regions',
@@ -227,7 +229,7 @@ const unitSpecs = [
          <li><strong>Usage:</strong> Pass <code>dotted</code> as the pen argument: <code>draw(P--Q, dotted);</code>.</li>
        </ul>`,
       'size(150);\ndraw((3,2)--(3,0), dotted);\ndraw((3,2)--(0,2), dotted);',
-      'Draw a <code>dotted</code> vertical projection segment from <code>(0,4)</code> to <code>(0,0)</code>.'
+      'Draw a <strong>dotted</strong> vertical projection segment from <code>(0,4)</code> to <code>(0,0)</code>.'
     ],
     [
       'Unit 3 Checkpoint: Pens, Fills & Layering',
@@ -251,7 +253,7 @@ const unitSpecs = [
          <li><strong>Combined Dot + Label:</strong> <code>dot("$P$", (x,y), dir)</code> places a black point dot AND positions the LaTeX label in one command.</li>
        </ul>`,
       'size(150);\ndot("$M_1$", (-2, 1), NW);',
-      'Place a labeled dot <code>dot("$P$", (2,3), NE);</code> on the coordinate plane.'
+      'Place a labeled point marker for <code>$P$</code> at <code>(2,3)</code> offset to the northeast.'
     ],
     [
       'Eight Compass Offset Directions',
@@ -261,14 +263,14 @@ const unitSpecs = [
          <li><strong>Rule of Thumb:</strong> For a bottom-left vertex at <code>(0,0)</code>, use <code>SW</code> so the label sits cleanly outside the angle.</li>
        </ul>`,
       'size(150);\ndraw((0,0)--(0,4));\ndot("$T$", (0,4), NW);',
-      'Draw segment <code>(0,0)--(4,0)</code> and label <code>"$A$"</code> at <code>(0,0)</code> using direction <code>SW</code>.'
+      'Draw segment <code>(0,0)--(4,0)</code> and place a labeled dot for <code>$A$</code> at <code>(0,0)</code> offset to the southwest.'
     ],
     [
       'Radial & Cardinal Label Placement',
       'E / W / N / S offsets',
       `<p>When labeling points on circles or coordinate axes, cardinal directions (<code>E</code> for rightmost points, <code>W</code> for leftmost, <code>N</code> for top, <code>S</code> for bottom) keep text from crossing the curve.</p>`,
       'size(150);\ndraw(circle((0,0), 2));\ndot("$R$", (-2,0), W);',
-      'Place a labeled dot <code>dot("$Q$", (3,0), E);</code> at the rightmost point of radius 3.'
+      'Place a labeled point marker for <code>$Q$</code> at <code>(3,0)</code> offset to the east.'
     ],
     [
       'Vectors & Directed Rays with Arrow',
@@ -278,7 +280,7 @@ const unitSpecs = [
          <li><strong>Combining with Color:</strong> Write <code>draw((0,0)--(3,2), red + Arrow);</code>.</li>
        </ul>`,
       'size(150);\ndraw((0,0)--(-3,2), purple + Arrow);',
-      'Draw a blue vector from <code>(0,0)</code> to <code>(4,3)</code> using <code>draw((0,0)--(4,3), blue + Arrow);</code>.'
+      'Draw a <strong>blue</strong> directed vector from <code>(0,0)</code> to <code>(4,3)</code> with an arrowhead at the tip.'
     ],
     [
       'Midpoint Segment & Side-Length Labels',
@@ -288,21 +290,21 @@ const unitSpecs = [
          <li><strong>Midpoint Formula:</strong> For segment <code>(0,0)--(6,0)</code>, the midpoint is <code>(3,0)</code>; offset with <code>S</code> or <code>N</code> so the number doesn’t touch the line.</li>
        </ul>`,
       'size(150);\ndraw((0,0)--(0,6));\nlabel("$6$", (0,3), W);',
-      'Draw segment <code>(0,0)--(5,0)</code> and place side-length label <code>"$5$"</code> at midpoint <code>(2.5,0)</code> with direction <code>N</code>.'
+      'Draw segment <code>(0,0)--(5,0)</code> and place a text-only label <code>$5$</code> above its midpoint <code>(2.5,0)</code>.'
     ],
     [
       'Origin & Special Point Conventions',
       'dot("$O$", (0,0), SW)',
       `<p>In contest geometry, the center of a circle or origin of a coordinate grid is almost universally labeled <code>$O$</code>, while vertices follow counterclockwise alphabetical order <code>$A$, $B$, $C$, $D$</code>.</p>`,
       'size(150);\ndraw(circle((0,0), 3));\ndot("$O$", (0,0), SE);',
-      'Place a labeled origin dot <code>dot("$O$", (0,0), SW);</code> at the center.'
+      'Place a labeled point marker for the origin <code>$O$</code> at <code>(0,0)</code> offset to the southwest.'
     ],
     [
       'Importing markers: Congruence & Parallel Marks',
       'import markers;',
       `<p>When two segments are equal or parallel in an AMC/AIME diagram, loading <code>import markers;</code> (or <code>import olympiad;</code>) lets you attach tick marks and parallel arrows cleanly.</p>`,
       'size(150);\nimport markers;\ndraw((0,1)--(3,1), blue);\ndraw((0,3)--(3,3), blue);',
-      'Draw two parallel horizontal segments <code>(0,0)--(4,0)</code> and <code>(0,2)--(4,2)</code>.'
+      'Draw two parallel horizontal segments: one from <code>(0,0)</code> to <code>(4,0)</code> and another from <code>(0,2)</code> to <code>(4,2)</code>.'
     ],
     [
       'Unit 4 Checkpoint: Labels, LaTeX & Arrows',
@@ -326,7 +328,7 @@ const unitSpecs = [
          <li><strong>Examples:</strong> <code>dir(0) = (1,0)</code>, <code>dir(90) = (0,1)</code>, and <code>4*dir(30)</code> is at radius 4 and angle 30°.</li>
        </ul>`,
       'size(150);\ndraw((0,0)--3*dir(120), red);',
-      'Draw a segment from <code>(0,0)</code> to polar point <code>4*dir(60)</code>.'
+      'Draw a segment from the origin <code>(0,0)</code> to the polar point at radius <code>4</code> and angle <code>60°</code>.'
     ],
     [
       'Semicircles with arc(center, r, a1, a2)',
@@ -336,42 +338,42 @@ const unitSpecs = [
          <li><strong>Upper Semicircle:</strong> Sweep from <code>0</code> to <code>180</code> degrees, then connect the endpoints with a diameter segment.</li>
        </ul>`,
       'size(150);\ndraw(arc((0,0), 3, 180, 360), blue);\ndraw((-3,0)--(3,0), blue);',
-      'Draw an upper semicircle <code>arc((0,0), 4, 0, 180)</code> and its diameter <code>(-4,0)--(4,0)</code>.'
+      'Draw an upper semicircle centered at <code>(0,0)</code> of radius <code>4</code> (from 0° to 180°) along with its diameter from <code>(-4,0)</code> to <code>(4,0)</code>.'
     ],
     [
       'Circular Sectors & Pie Wedges',
       '(0,0)--arc(...)--cycle',
       `<p>Because <code>arc(...)</code> is a path, you can chain it with <code>--</code> to build closed circular sectors! Connecting the center <code>(0,0)</code> to <code>arc((0,0), r, a1, a2)</code> and closing with <code>--cycle</code> creates a fillable pie slice.</p>`,
       'size(150);\nfilldraw((0,0)--arc((0,0), 4, 30, 120)--cycle, lightgreen, heavygreen);',
-      'Shade a 60° sector of radius 3 at <code>(0,0)</code> using <code>filldraw((0,0)--arc((0,0),3,0,60)--cycle, yellow, black);</code>.'
+      'Construct and shade a closed 60° circular sector of radius <code>3</code> centered at <code>(0,0)</code> (sweeping from 0° to 60°) in <strong>yellow</strong> with a <strong>black</strong> outline.'
     ],
     [
       'Angle Chasing Arcs at Vertices',
       'arc(vertex, r, a1, a2)',
       `<p>When illustrating angle-chasing proofs on AoPS, draw a small concentric <code>arc</code> centered at the vertex with a small radius like <code>0.8</code> or <code>1</code> and a contrasting pen color.</p>`,
       'size(150);\ndraw((0,0)--(4,0));\ndraw((0,0)--4*dir(60));\ndraw(arc((0,0), 0.9, 0, 60), blue);',
-      'Draw a <code>red</code> angle arc centered at <code>(0,0)</code> of radius <code>1</code> sweeping from <code>0°</code> to <code>45°</code>.'
+      'Draw a <strong>red</strong> angle arc centered at <code>(0,0)</code> of radius <code>1</code> sweeping from <code>0°</code> to <code>45°</code>.'
     ],
     [
       'Thales’ Theorem: Inscribed Right Triangle',
       'Inscribed angle in semicircle',
       `<p>By <strong>Thales’ Theorem</strong>, any triangle inscribed in a circle whose hypotenuse is a diameter has a 90° right angle at the third vertex. For radius <code>5</code>, the point <code>(3, 4)</code> lies directly on the upper semicircle since <code>3² + 4² = 5²</code>.</p>`,
       'size(150);\ndraw(arc((0,0), 5, 0, 180));\ndraw((-5,0)--(5,0)--(-3,4)--cycle, blue);',
-      'Draw semicircle <code>arc((0,0), 5, 0, 180)</code> and inscribed right triangle <code>(-5,0)--(5,0)--(3,4)--cycle</code>.'
+      'Draw an upper semicircle of radius <code>5</code> at <code>(0,0)</code> and inscribe the right triangle with vertices <code>(-5,0)</code>, <code>(5,0)</code>, and <code>(3,4)</code>.'
     ],
     [
       'Tangent Segments from an External Point',
       'Two-tangent theorem',
       `<p>From an external point <code>P</code> outside a circle, the two tangent segments to the circle have equal length (forming the classic "ice-cream cone" configuration in AMC problems).</p>`,
       'size(150);\ndraw(circle((0,0), 2.5));\ndot("$P$", (0,4.5), N);',
-      'Draw <code>circle((0,0), 3)</code> and external point <code>dot("$P$", (5,0), E);</code>.'
+      'Draw a circle of radius <code>3</code> at <code>(0,0)</code> and place a labeled external point <code>$P$</code> at <code>(5,0)</code> offset to the east.'
     ],
     [
       'Unit Circle & Special Angles (30°-45°-60°)',
       'r * dir(45)',
       `<p>Polar rays make unit-circle trigonometry diagrams effortless: <code>r*dir(30)</code>, <code>r*dir(45)</code>, and <code>r*dir(60)</code> place points at exact special angles without typing decimal approximations.</p>`,
       'size(150);\ndraw(circle((0,0), 4), gray);\ndraw((0,0)--4*dir(30), red);\ndraw((0,0)--4*dir(60), purple);',
-      'Draw <code>circle((0,0), 3)</code> and a <code>blue</code> ray <code>(0,0)--3*dir(45)</code>.'
+      'Draw a circle of radius <code>3</code> at <code>(0,0)</code> and a <strong>blue</strong> ray from <code>(0,0)</code> to the polar point at radius <code>3</code> and angle <code>45°</code>.'
     ],
     [
       'Unit 5 Checkpoint: Polar Coordinates & Arcs',
@@ -395,21 +397,21 @@ const unitSpecs = [
          <li><strong>Syntax:</strong> Store the result in a variable: <code>pair P = intersectionpoint(A--C, B--D);</code>.</li>
        </ul>`,
       'size(150);\npair X = intersectionpoint((-3,0)--(3,3), (-3,3)--(3,0));\ndraw((-3,0)--(3,3)); draw((-3,3)--(3,0));\ndot("$X$", X, N);',
-      'Compute <code>pair P = intersectionpoint((0,0)--(4,4), (0,4)--(4,0));</code> and mark it with <code>dot("$P$", P, N);</code>.'
+      'Compute the intersection point <code>P</code> of segments <code>(0,0)--(4,4)</code> and <code>(0,4)--(4,0)</code> and place a labeled dot for <code>$P$</code> offset to the north.'
     ],
     [
       'Translations with shift(dx, dy)',
       'shift(dx, dy) * path',
       `<p>Asymptote treats geometric transformations as matrices that multiply paths on the left using <code>*</code>. For example, <code>shift(3, 0) * circle((0,0), 2)</code> shifts a circle 3 units right.</p>`,
       'size(150);\ndraw(circle((0,0), 1.5));\ndraw(circle((0,3), 1.5), red);',
-      'Draw two circles of radius <code>2</code>: one centered at <code>(0,0)</code> and a <code>blue</code> one centered at <code>(3,0)</code>.'
+      'Draw two circles of radius <code>2</code>: one centered at <code>(0,0)</code> and a <strong>blue</strong> translated circle centered at <code>(3,0)</code>.'
     ],
     [
       'Equilateral Triangles & 60° Rotations',
       'rotate(60, A) * B',
       `<p>Because an equilateral triangle has 60° interior angles, the third vertex of an equilateral triangle on base <code>(0,0)--(4,0)</code> sits at <code>(2, 2√3) ≈ (2, 3.464)</code> (or <code>4*dir(60)</code>).</p>`,
       'size(150);\ndraw((0,0)--(3,0)--3*dir(60)--cycle, heavygreen);',
-      'Draw an equilateral triangle with vertices at <code>(0,0)</code>, <code>(4,0)</code>, and <code>(2, 3.464)</code>.'
+      'Draw a closed equilateral triangle with vertices at <code>(0,0)</code>, <code>(4,0)</code>, and <code>(2, 3.464)</code>.'
     ],
     [
       'Reflections & Bilateral Symmetry',
@@ -423,21 +425,21 @@ const unitSpecs = [
       'scale(k) * path',
       `<p>Similar triangles and homotheties scale every coordinate from a center by a constant factor <code>k</code>. For instance, scaling a 2×2 square anchored at <code>(0,0)</code> by <code>k = 2</code> produces a 4×4 square.</p>`,
       'size(150);\ndraw((0,0)--(1.5,0)--(1.5,1.5)--(0,1.5)--cycle);\ndraw((0,0)--(3,0)--(3,3)--(0,3)--cycle, blue + dashed);',
-      'Draw a solid 2×2 square at <code>(0,0)</code> and a <code>dashed</code> 4×4 square at <code>(0,0)</code>.'
+      'Draw a solid 2×2 square anchored at <code>(0,0)</code> and a <strong>dashed</strong> dilated 4×4 square anchored at <code>(0,0)</code>.'
     ],
     [
       'Vector Midpoints & Centroid Arithmetic',
       '(A + B + C) / 3',
       `<p>In Asymptote, <code>pair</code> variables support direct vector addition and scalar division! The midpoint of <code>A</code> and <code>B</code> is simply <code>(A+B)/2</code>, and the centroid of △ABC is <code>(A+B+C)/3</code>.</p>`,
       'size(150);\npair P=(0,0), Q=(6,0), R=(3,6);\ndraw(P--Q--R--cycle);\ndot("$G$", (P+Q+R)/3, E);',
-      'Draw triangle <code>(0,0)--(6,0)--(0,6)--cycle</code> and mark its centroid <code>dot("$G$", (2,2), NE);</code>.'
+      'Draw closed triangle <code>(0,0)--(6,0)--(0,6)--cycle</code> and place a labeled dot for its centroid <code>$G$</code> at <code>(2,2)</code>.'
     ],
     [
       'Altitude Foot & Orthogonal Projection',
       'Altitude drop',
       `<p>Dropping an altitude from a vertex <code>(x0, y0)</code> to a horizontal base along the x-axis lands directly at <code>(x0, 0)</code>.</p>`,
       'size(150);\ndraw((0,0)--(5,0)--(1,4)--cycle);\ndraw((1,4)--(1,0), blue + dashed);',
-      'Draw triangle <code>(0,0)--(6,0)--(2,4)--cycle</code> and its <code>dashed</code> vertical altitude <code>(2,4)--(2,0)</code>.'
+      'Draw closed triangle <code>(0,0)--(6,0)--(2,4)--cycle</code> and its <strong>dashed</strong> vertical altitude dropping from <code>(2,4)</code> to <code>(2,0)</code>.'
     ],
     [
       'Unit 6 Checkpoint: Intersections & Vector Math',
@@ -458,49 +460,49 @@ const unitSpecs = [
       'circumcircle(A, B, C)',
       `<p>With <code>import geometry;</code>, <code>circumcircle(A, B, C)</code> constructs the circumcircle through any three non-collinear vertices. Remember that for a right triangle, the circumcenter is always the midpoint of the hypotenuse!</p>`,
       'size(150);\nimport geometry;\ndraw((-3,0)--(3,0)--(0,4)--cycle);\ndraw(circumcircle((-3,0), (3,0), (0,4)), purple);',
-      'Using <code>import geometry;</code>, draw <code>circumcircle((0,0), (4,0), (0,3))</code> in <code>blue</code>.'
+      'Import the Euclidean geometry module and draw the <strong>blue</strong> circumscribed circle passing through <code>(0,0)</code>, <code>(4,0)</code>, and <code>(0,3)</code>.'
     ],
     [
       'Incircle & Inradius (geometry)',
       'incircle(A, B, C)',
       `<p>Also from <code>import geometry;</code>, <code>incircle(A, B, C)</code> constructs the inscribed circle tangent to all three sides. For a 3-4-5 right triangle, the inradius is <code>r = (3 + 4 - 5)/2 = 1</code>.</p>`,
       'size(150);\nimport geometry;\ndraw((-3,0)--(3,0)--(0,4)--cycle);\ndraw(incircle((-3,0), (3,0), (0,4)), heavygreen);',
-      'Using <code>import geometry;</code>, draw <code>incircle((0,0), (4,0), (0,3))</code> in <code>red</code>.'
+      'Import the Euclidean geometry module and draw the <strong>red</strong> inscribed circle tangent to triangle <code>(0,0)</code>, <code>(4,0)</code>, <code>(0,3)</code>.'
     ],
     [
       'Orthocenter & Concurrence of Altitudes',
       'Orthocenter H',
       `<p>The three altitudes of a triangle concur at the <strong>orthocenter</strong> <code>H</code>. In an acute triangle, <code>H</code> lies strictly inside the triangle.</p>`,
       'size(150);\ndraw((0,0)--(6,0)--(3,5)--cycle);\ndraw((3,5)--(3,0), red + dashed);',
-      'Draw acute triangle <code>(0,0)--(5,0)--(2,4)--cycle</code> and its <code>dashed</code> altitude <code>(2,4)--(2,0)</code>.'
+      'Draw closed acute triangle <code>(0,0)--(5,0)--(2,4)--cycle</code> and its <strong>dashed</strong> altitude from <code>(2,4)</code> to <code>(2,0)</code>.'
     ],
     [
       'The Nine-Point Circle',
       'Euler’s Nine-Point Circle',
       `<p>The <strong>Nine-Point Circle</strong> passes through the 3 side midpoints, the 3 altitude feet, and the 3 midpoints between the orthocenter and each vertex. Its radius is always half the circumradius (<code>R/2</code>).</p>`,
       'size(150);\ndraw(circle((0,0), 3), gray + dashed);\ndraw(circle((0,0), 1.5), blue);',
-      'Draw the nine-point circle centered at <code>(2,1.5)</code> of radius <code>1.25</code> in <code>purple</code>.'
+      'Draw the <strong>purple</strong> nine-point circle centered at <code>(2,1.5)</code> with radius <code>1.25</code>.'
     ],
     [
       'Cyclic Quadrilaterals & Circumscribed Circles',
       'Inscribed 4-gon',
       `<p>A quadrilateral is <strong>cyclic</strong> if all four vertices lie on a common circle (so opposite angles sum to 180°). Place vertices on a circle of radius <code>R</code> to guarantee cyclic geometry.</p>`,
       'size(150);\ndraw(circle((0,0), 3));\ndraw(3*dir(20)--3*dir(110)--3*dir(210)--3*dir(320)--cycle, red);',
-      'Draw <code>circle((0,0), 4)</code> and inscribed cyclic quadrilateral <code>(4,0)--(0,4)--(-4,0)--(0,-4)--cycle</code> in <code>blue</code>.'
+      'Draw a circle of radius <code>4</code> at <code>(0,0)</code> and a <strong>blue</strong> inscribed cyclic quadrilateral with vertices <code>(4,0)</code>, <code>(0,4)</code>, <code>(-4,0)</code>, and <code>(0,-4)</code>.'
     ],
     [
       'Power of a Point & Intersecting Chords',
       'PA · PB = PC · PD',
       `<p>By <strong>Power of a Point</strong>, when two chords <code>AB</code> and <code>CD</code> intersect inside a circle at <code>P</code>, the products of their segments are equal: <code>PA · PB = PC · PD</code>.</p>`,
       'size(150);\ndraw(circle((0,0), 4));\ndraw((-4,0)--(4,0), blue);\ndraw((-2,-3.46)--(-2,3.46), red);',
-      'Draw <code>circle((0,0), 3)</code> and two perpendicular chords <code>(-3,0)--(3,0)</code> and <code>(0,-3)--(0,3)</code>.'
+      'Draw a circle of radius <code>3</code> at <code>(0,0)</code> along with two perpendicular chords <code>(-3,0)--(3,0)</code> and <code>(0,-3)--(0,3)</code>.'
     ],
     [
       'Radical Axis of Two Circles',
       'Radical axis',
       `<p>The <strong>radical axis</strong> of two circles is the locus of points having equal power with respect to both circles—it is always a straight line perpendicular to the line joining their centers.</p>`,
       'size(150);\ndraw(circle((0,-2), 2.5));\ndraw(circle((0,2), 2.5));\ndraw((-4,0)--(4,0), blue + dashed);',
-      'Draw two circles of radius <code>2.5</code> at <code>(-2,0)</code> and <code>(2,0)</code>, plus their <code>red + dashed</code> vertical radical axis <code>(0,-4)--(0,4)</code>.'
+      'Draw two circles of radius <code>2.5</code> centered at <code>(-2,0)</code> and <code>(2,0)</code>, plus their <strong>red</strong> and <strong>dashed</strong> vertical radical axis from <code>(0,-4)</code> to <code>(0,4)</code>.'
     ],
     [
       'Unit 7 Checkpoint: Contest Geometry & Imports',
@@ -521,7 +523,7 @@ const unitSpecs = [
       'n-gon vertices at 360°/n',
       `<p>A regular <code>n</code>-gon inscribed in a circle of radius <code>r</code> has vertices evenly spaced every <code>360/n</code> degrees: <code>r*dir(0)</code>, <code>r*dir(360/n)</code>, and so on.</p>`,
       'size(150);\ndraw(3*dir(0)--3*dir(90)--3*dir(180)--3*dir(270)--cycle, purple);',
-      'Draw a regular hexagon of radius <code>3</code> by connecting <code>3*dir(0)</code>, <code>3*dir(60)</code>, <code>3*dir(120)</code>, <code>3*dir(180)</code>, <code>3*dir(240)</code>, and <code>3*dir(300)</code> with <code>--cycle</code>.'
+      'Draw a closed regular hexagon of radius <code>3</code> by connecting its 6 polar vertices spaced every 60° starting at 0°.'
     ],
     [
       'Concentric Circle Target Arrays',
@@ -542,21 +544,21 @@ const unitSpecs = [
       '360° / 5 = 72°',
       `<p>For a regular pentagon oriented with its top vertex pointing straight up, start at <code>90°</code> and add <code>72°</code> each step: <code>90°, 162°, 234°, 306°, 18°</code>.</p>`,
       'size(150);\ndraw(2.5*dir(90)--2.5*dir(210)--2.5*dir(330)--cycle, red);',
-      'Draw a regular pentagon of radius <code>3</code> using vertices at <code>90°</code>, <code>162°</code>, <code>234°</code>, <code>306°</code>, and <code>18°</code>.'
+      'Draw a closed regular pentagon of radius <code>3</code> using polar vertices at 90°, 162°, 234°, 306°, and 18°.'
     ],
     [
       'Styling Curves with heavygreen',
       'heavygreen pen',
       `<p>Bright standard <code>green</code> can look neon on white backgrounds; AoPS authors strongly prefer <code>heavygreen</code> for crisp, readable green curves and circles.</p>`,
       'size(150);\ndraw((-3,0)--(3,0), heavygreen + linewidth(1.5));',
-      'Draw a circle of radius <code>3</code> centered at <code>(0,0)</code> in <code>heavygreen</code>.'
+      'Draw a circle of radius <code>3</code> centered at <code>(0,0)</code> styled in <strong>heavygreen</strong>.'
     ],
     [
       'Combinatorial Lattice Grids',
       'Unit square grids',
       `<p>Counting paths on a grid and Pigeonhole Principle problems use rectangular unit grids built from an outer rectangle and interior horizontal/vertical dividers.</p>`,
       'size(150);\ndraw((0,0)--(3,0)--(3,1)--(0,1)--cycle);\ndraw((1,0)--(1,1)); draw((2,0)--(2,1));',
-      'Draw a 2×2 grid of unit squares from <code>(0,0)</code> to <code>(2,2)</code> with center dividers <code>(1,0)--(1,2)</code> and <code>(0,1)--(2,1)</code>.'
+      'Draw a 2×2 grid of unit squares spanning from <code>(0,0)</code> to <code>(2,2)</code> with center dividers along x = 1 and y = 1.'
     ],
     [
       'Medial Triangles & Self-Similar Nesting',
@@ -584,49 +586,49 @@ const unitSpecs = [
       'graph(f, a, b)',
       `<p>To plot a polynomial with <code>import graph;</code>, declare a function <code>real f(real x) { return ...; }</code> and pass it to <code>graph(f, xmin, xmax)</code> inside <code>draw(...)</code>.</p>`,
       'size(150);\nimport graph;\nreal h(real x) { return -x^2 + 3; }\ndraw(graph(h, -2, 2), red);',
-      'Using <code>import graph;</code>, define <code>real f(real x) { return x^2; }</code> and plot it on <code>[-2, 2]</code> in <code>blue</code>.'
+      'Import the graphing module, define <code>f(x) = x²</code>, and plot it across <code>[-2, 2]</code> in <strong>blue</strong>.'
     ],
     [
       'Manual Cartesian Axes',
       'Horizontal & vertical axes',
       `<p>When you want custom axis lengths without automatic tick labels, draw perpendicular segments through <code>(0,0)</code> spanning your domain and range.</p>`,
       'size(150);\ndraw((-3,0)--(3,0), Arrow);\ndraw((0,-3)--(0,3), Arrow);',
-      'Draw an x-axis from <code>(-4,0)</code> to <code>(4,0)</code> and a y-axis from <code>(0,-4)</code> to <code>(0,4)</code>.'
+      'Draw a horizontal x-axis from <code>(-4,0)</code> to <code>(4,0)</code> and a vertical y-axis from <code>(0,-4)</code> to <code>(0,4)</code>.'
     ],
     [
       'Shading Area Under a Linear Function',
       'Triangular integral region',
       `<p>In calculus, the definite integral of <code>f(x) = x</code> from <code>0</code> to <code>4</code> is the area of the right triangle bounded by <code>(0,0)</code>, <code>(4,0)</code>, and <code>(4,4)</code>.</p>`,
       'size(150);\nfilldraw((0,0)--(3,0)--(3,3)--cycle, yellow, red);',
-      'Shade the triangular region under <code>y = x</code> on <code>[0, 4]</code> using <code>filldraw((0,0)--(4,0)--(4,4)--cycle, lightblue, blue);</code>.'
+      'Shade the closed triangular region bounded by <code>(0,0)</code>, <code>(4,0)</code>, and <code>(4,4)</code> in <strong>lightblue</strong> with a <strong>blue</strong> border.'
     ],
     [
       'Vertical Asymptotes of Rational Functions',
       'Dashed asymptote lines',
       `<p>When graphing rational functions like <code>y = 1/x</code>, always draw vertical and horizontal asymptotes as <code>red + dashed</code> lines so students see where the function is undefined.</p>`,
       'size(150);\ndraw((-4,0)--(4,0), blue + dashed);',
-      'Draw the vertical asymptote <code>x = 0</code> from <code>(0,-4)</code> to <code>(0,4)</code> using <code>red + dashed</code>.'
+      'Draw the vertical asymptote line from <code>(0,-4)</code> to <code>(0,4)</code> styled in <strong>red</strong> and <strong>dashed</strong>.'
     ],
     [
       'Coordinate Grid Frame for Trig Waves',
       'Asymmetric domain & range',
       `<p>Because <code>sin(x)</code> and <code>cos(x)</code> oscillate between <code>-1</code> and <code>1</code> while <code>x</code> spans <code>[-π, π]</code>, trig plots use wider horizontal axes than vertical axes.</p>`,
       'size(150);\ndraw((-3.5,0)--(3.5,0));\ndraw((0,-1.5)--(0,1.5));',
-      'Draw a horizontal axis <code>(-4,0)--(4,0)</code> and a shorter vertical axis <code>(0,-2)--(0,2)</code>.'
+      'Draw a horizontal axis from <code>(-4,0)</code> to <code>(4,0)</code> and a shorter vertical axis from <code>(0,-2)</code> to <code>(0,2)</code>.'
     ],
     [
       'Polar Reference Circles',
       'Dashed polar grid ring',
       `<p>Polar curves like roses <code>r = cos(3θ)</code> and cardioids are bounded inside a reference circle of radius <code>R</code> drawn with <code>gray + dashed</code>.</p>`,
       'size(150);\ndraw(circle((0,0), 2), gray + dashed);',
-      'Draw a polar reference circle of radius <code>3</code> centered at <code>(0,0)</code> using <code>gray + dashed</code>.'
+      'Draw a polar reference circle of radius <code>3</code> centered at <code>(0,0)</code> styled in <strong>gray</strong> and <strong>dashed</strong>.'
     ],
     [
       'Tangent Line to a Parabola',
       'Secant & tangent lines',
       `<p>The tangent line to <code>y = x²</code> at <code>(1, 1)</code> has slope <code>2(1) = 2</code>, giving the line <code>y = 2x - 1</code> passing through <code>(0, -1)</code> and <code>(2, 3)</code>.</p>`,
       'size(150);\ndraw((-2,4)--(0,0)--(2,4), blue);\ndraw((-2,3)--(0,-1), heavygreen);',
-      'Draw parabola guide <code>(-2,4)--(0,0)--(2,4)</code> in <code>blue</code> and tangent line <code>(0,-1)--(2,3)</code> in <code>red</code>.'
+      'Draw parabola guide <code>(-2,4)--(0,0)--(2,4)</code> in <strong>blue</strong> and tangent segment <code>(0,-1)--(2,3)</code> in <strong>red</strong>.'
     ],
     [
       'Unit 9 Checkpoint: Graphing & Calculus',
@@ -647,63 +649,63 @@ const unitSpecs = [
       'import three; (x,y,z)',
       `<p>To draw 3D solids on AoPS, load <code>import three;</code> at the top of your file. Points in 3D space are <code>triple</code>s written as <code>(x, y, z)</code>.</p>`,
       'size(150);\nimport three;\ndraw((0,0,0)--(1,0,1), red);',
-      'Using <code>import three;</code>, draw a 3D diagonal segment <code>(0,0,0)--(1,1,1)</code> in <code>blue</code>.'
+      'Import the 3D module and draw a <strong>blue</strong> 3D space segment from <code>(0,0,0)</code> to <code>(1,1,1)</code>.'
     ],
     [
       'Drawing 3D Unit Cubes',
       'draw(unitcube);',
       `<p>With <code>import three;</code> loaded, <code>unitcube</code> is a built-in 3D solid spanning <code>[0,1] × [0,1] × [0,1]</code> with automatic hidden-edge styling.</p>`,
       'size(150);\nimport three;\ndraw(unitcube, blue);',
-      'Using <code>import three;</code>, render the built-in 3D <code>unitcube</code>.'
+      'Import the 3D module and render the built-in 3D unit cube solid.'
     ],
     [
       '3D Cube Wireframe & Hidden Edges',
       'unitcube wireframe',
       `<p>In solid geometry problems (AMC 10/12 &amp; AIME), back edges meeting at the hidden corner <code>(0,0,0)</code> are drawn <code>dashed</code> to give clear depth perception.</p>`,
       'size(150);\nimport three;\ndraw(unitcube, heavygreen);',
-      'Using <code>import three;</code>, draw <code>unitcube</code> to inspect its front solid and back dashed edges.'
+      'Import the 3D module and draw the unit cube to inspect its solid front edges and dashed hidden back edges.'
     ],
     [
       'Inscribed Regular Tetrahedron in a Cube',
       'Alternating cube vertices',
       `<p>Four alternating vertices of a unit cube—<code>(0,0,0)</code>, <code>(1,1,0)</code>, <code>(1,0,1)</code>, and <code>(0,1,1)</code>—form a regular tetrahedron whose edges are the face diagonals of the cube!</p>`,
       'size(150);\nimport three;\ndraw((0,0,0)--(1,1,0)--(1,0,1)--cycle, blue);',
-      'Using <code>import three;</code>, draw the regular tetrahedron edges connecting <code>(0,0,0)</code>, <code>(1,1,0)</code>, <code>(1,0,1)</code>, and <code>(0,1,1)</code> with back edge <code>(1,1,0)--(0,1,1)</code> <code>dashed</code>.'
+      'Import the 3D module and construct the regular tetrahedron with vertices <code>(0,0,0)</code>, <code>(1,1,0)</code>, <code>(1,0,1)</code>, and <code>(0,1,1)</code>, styling the back edge <code>(1,1,0)--(0,1,1)</code> as <strong>dashed</strong>.'
     ],
     [
       'Right Square Pyramid in 3D',
       'triple apex',
       `<p>To construct a right square pyramid, place its 4 base vertices in the <code>z = 0</code> plane and connect them to an apex <code>S = (0.5, 0.5, 1.2)</code> centered above the base.</p>`,
       'size(150);\nimport three;\ndraw((0,0,0)--(1,0,0)--(1,1,0)--(0,1,0)--cycle);',
-      'Using <code>import three;</code>, construct a square pyramid with base <code>A=(0,0,0)</code>, <code>B=(1,0,0)</code>, <code>C=(1,1,0)</code>, <code>D=(0,1,0)</code> and apex <code>S=(0.5,0.5,1.2)</code>.'
+      'Import the 3D module and construct a square pyramid with base vertices <code>A=(0,0,0)</code>, <code>B=(1,0,0)</code>, <code>C=(1,1,0)</code>, <code>D=(0,1,0)</code> and apex <code>S=(0.5,0.5,1.2)</code>.'
     ],
     [
       '2D Cross-Sections of Frustums & Cones',
       'Isosceles trapezoid cross-section',
       `<p>Many 3D cone and frustum problems reduce immediately to a 2D axial cross-section—an isosceles trapezoid whose parallel bases are the top and bottom diameters.</p>`,
       'size(150);\ndraw((-2,0)--(2,0)--(1,3)--(-1,3)--cycle, blue);',
-      'Draw a frustum axial cross-section trapezoid <code>(-3,0)--(3,0)--(1.5,4)--(-1.5,4)--cycle</code>.'
+      'Draw a closed frustum cross-section trapezoid with vertices <code>(-3,0)</code>, <code>(3,0)</code>, <code>(1.5,4)</code>, and <code>(-1.5,4)</code>.'
     ],
     [
       'Sphere Outline & Great Circle',
       'Outer boundary circle',
       `<p>In 2D projections of 3D spheres, the outer silhouette of a sphere of radius <code>R</code> is always a circle of radius <code>R</code>.</p>`,
       'size(150);\ndraw(circle((0,0), 3), blue);',
-      'Draw the outer boundary circle of a sphere of radius <code>4</code> at <code>(0,0)</code>.'
+      'Draw the outer boundary circle of a sphere of radius <code>4</code> centered at <code>(0,0)</code>.'
     ],
     [
       '3D Space Diagonal of a Unit Cube',
       '(0,0,0)--(1,1,1)',
       `<p>The main space diagonal connecting opposite corners <code>(0,0,0)</code> and <code>(1,1,1)</code> of a unit cube has length <code>√(1² + 1² + 1²) = √3</code>.</p>`,
       'size(150);\nimport three;\ndraw(unitcube);\ndraw((1,0,0)--(0,1,1), blue + dashed);',
-      'Using <code>import three;</code>, draw <code>unitcube</code> and its interior space diagonal <code>(0,0,0)--(1,1,1)</code> in <code>red + dashed</code>.'
+      'Import the 3D module, draw the unit cube, and add its main space diagonal from <code>(0,0,0)</code> to <code>(1,1,1)</code> styled in <strong>red</strong> and <strong>dashed</strong>.'
     ],
     [
       'Grand Mastery Boss: Complete AMC/AIME Contest Diagram',
       'Final Boss',
       `<p>Combine everything you have mastered across all 10 units—circles, shaded triangles, dashed radii, and compass-offset vertex labels—into one publication-ready AoPS contest diagram!</p>`,
       'size(160);\ndraw(circle((0,0), 3), gray);\nfilldraw((-3,0)--(3,0)--(0,3)--cycle, yellow, black);',
-      'Draw <code>circle((0,0), 5)</code>, shade triangle <code>(-5,0)--(5,0)--(3,4)--cycle</code> in <code>lightblue</code> with a <code>blue</code> border, draw <code>dashed</code> radius <code>(0,0)--(3,4)</code>, and label vertices <code>A</code>, <code>B</code>, and <code>C</code>.'
+      'Draw a circle of radius <code>5</code> at <code>(0,0)</code>, shade triangle <code>(-5,0)--(5,0)--(3,4)--cycle</code> in <strong>lightblue</strong> with a <strong>blue</strong> border, draw a <strong>dashed</strong> radius from <code>(0,0)</code> to <code>(3,4)</code>, and label vertices <code>A</code>, <code>B</code>, and <code>C</code>.'
     ]
   ]}
 ];
@@ -761,7 +763,7 @@ unitSpecs.forEach((uObj) => {
         ],
         starterCode: isBoss
           ? 'size(180);\npair O=(0,0), A=(-5,0), B=(5,0), C=(3,4);\n// Build the complete Thales theorem diagram\n'
-          : 'size(150);\n// ' + promptText.replace(/<[^>]+>/g, '') + '\n',
+          : 'size(150);\n// Write your Asymptote solution for Skill ' + skillNum + ' below\n',
         validate: (p) => {
           if (p.errors.length) return { pass: false, msg: p.errors[0] };
           if (isBoss) {
@@ -790,7 +792,7 @@ const capstoneDrills = [
 draw(circle((0,0), 3), gray);
 filldraw((3,0)--(0,3)--(-3,0)--(0,-3)--cycle, yellow, red);</pre>
       </div>`,
-    prompt: 'Draw <code>circle((0,0), 4)</code> and shade inscribed cyclic quadrilateral <code>(-4,0)--(0,-4)--(4,0)--(0,4)--cycle</code> in <code>lightblue</code> with a <code>blue</code> border.',
+    prompt: 'Draw a circle of radius <code>4</code> at <code>(0,0)</code> and shade the closed inscribed cyclic quadrilateral with vertices <code>(-4,0)</code>, <code>(0,-4)</code>, <code>(4,0)</code>, and <code>(0,4)</code> in <strong>lightblue</strong> with a <strong>blue</strong> border.',
     hints: ['Draw <code>circle((0,0), 4)</code> first.', 'Use <code>filldraw((-4,0)--(0,-4)--(4,0)--(0,4)--cycle, lightblue, blue);</code>.'],
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
@@ -809,7 +811,7 @@ filldraw((3,0)--(0,3)--(-3,0)--(0,-3)--cycle, yellow, red);</pre>
 draw(circle((1,0), 3.5), purple);
 draw(circle((1,0), 1.5), purple + dashed);</pre>
       </div>`,
-    prompt: 'Draw two concentric circles centered at <code>(0,0)</code>: an outer circle of radius <code>5</code> and an inner <code>dashed</code> circle of radius <code>2</code>.',
+    prompt: 'Draw two concentric circles centered at <code>(0,0)</code>: a solid outer circle of radius <code>5</code> and a <strong>dashed</strong> inner circle of radius <code>2</code>.',
     hints: ['Use <code>draw(circle((0,0), 5));</code>.', 'Add <code>draw(circle((0,0), 2), dashed);</code>.'],
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
@@ -827,7 +829,7 @@ draw(circle((1,0), 1.5), purple + dashed);</pre>
         <pre class="bg-slate-900 text-emerald-300 p-2.5 rounded-lg font-mono overflow-x-auto">size(150);
 draw(2.5*dir(0)--2.5*dir(60)--2.5*dir(120)--2.5*dir(180)--2.5*dir(240)--2.5*dir(300)--cycle, red);</pre>
       </div>`,
-    prompt: 'Draw a regular hexagon of radius <code>4</code> using <code>4*dir(0)</code>, <code>4*dir(60)</code>, <code>4*dir(120)</code>, <code>4*dir(180)</code>, <code>4*dir(240)</code>, and <code>4*dir(300)</code> closed with <code>--cycle</code> in <code>blue</code>.',
+    prompt: 'Draw a closed regular hexagon of radius <code>4</code> in <strong>blue</strong> by connecting its 6 polar vertices spaced every 60° starting at 0°.',
     hints: ['Connect all six <code>4*dir(...)</code> vertices with <code>--</code>.', 'Close the hexagon with <code>--cycle</code> and pass <code>blue</code>.'],
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
@@ -844,7 +846,7 @@ draw(2.5*dir(0)--2.5*dir(60)--2.5*dir(120)--2.5*dir(180)--2.5*dir(240)--2.5*dir(
         <pre class="bg-slate-900 text-emerald-300 p-2.5 rounded-lg font-mono overflow-x-auto">size(150);
 filldraw((0,0)--arc((0,0), 3, 0, 90)--cycle, lightgreen, heavygreen);</pre>
       </div>`,
-    prompt: 'Shade a <code>60°</code> circular sector of radius <code>4</code> at <code>(0,0)</code> using <code>filldraw((0,0)--arc((0,0), 4, 0, 60)--cycle, yellow, black);</code>.',
+    prompt: 'Construct and shade a closed <code>60°</code> circular sector of radius <code>4</code> centered at <code>(0,0)</code> (sweeping from 0° to 60°) in <strong>yellow</strong> with a <strong>black</strong> outline.',
     hints: ['Use <code>(0,0)--arc((0,0), 4, 0, 60)--cycle</code> as the path.', 'Pass <code>yellow</code> for fill and <code>black</code> for outline.'],
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
@@ -863,7 +865,7 @@ pair M = intersectionpoint((-2,0)--(4,3), (-2,4)--(4,0));
 draw((-2,0)--(4,3)); draw((-2,4)--(4,0));
 dot("$M$", M, N);</pre>
       </div>`,
-    prompt: 'Draw diagonals <code>(0,0)--(4,4)</code> and <code>(0,4)--(4,0)</code>, find their intersection <code>pair P = intersectionpoint((0,0)--(4,4), (0,4)--(4,0));</code>, and label it <code>dot("$P$", P, N);</code>.',
+    prompt: 'Draw diagonals <code>(0,0)--(4,4)</code> and <code>(0,4)--(4,0)</code>, compute their intersection point <code>P</code>, and place a labeled dot for <code>$P$</code> offset to the north.',
     hints: ['Draw both diagonal segments.', 'Compute <code>pair P = intersectionpoint((0,0)--(4,4), (0,4)--(4,0));</code> and call <code>dot("$P$", P, N);</code>.'],
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
@@ -883,7 +885,7 @@ pair P=(0,0), Q=(5,0), R=(0,2);
 draw(P--Q--R--cycle);
 draw(rightanglemark(Q, P, R, 8), blue);</pre>
       </div>`,
-    prompt: 'Using <code>import olympiad;</code>, draw right triangle <code>A=(0,0)</code>, <code>B=(4,0)</code>, <code>C=(0,3)</code> and add <code>draw(rightanglemark(B, A, C, 8), red);</code>.',
+    prompt: 'Import the olympiad module, draw right triangle <code>A=(0,0)</code>, <code>B=(4,0)</code>, <code>C=(0,3)</code>, and add a <strong>red</strong> right-angle box mark at vertex <code>A</code>.',
     hints: ['Include <code>import olympiad;</code> at the top.', 'Place <code>A</code> as the middle vertex in <code>rightanglemark(B, A, C, 8)</code>.'],
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
@@ -904,7 +906,7 @@ real g(real x) { return x^2 - 3; }
 draw(graph(g, -2.5, 2.5), purple);
 xaxis("$x$"); yaxis("$y$");</pre>
       </div>`,
-    prompt: 'Using <code>import graph;</code>, define <code>real f(real x) { return 0.5*x^3; }</code>, plot it on <code>[-2, 2]</code> in <code>blue</code>, and draw <code>xaxis("$x$");</code> and <code>yaxis("$y$");</code>.',
+    prompt: 'Import the graphing module, define the cubic function <code>f(x) = 0.5x³</code>, plot it on <code>[-2, 2]</code> in <strong>blue</strong>, and render both coordinate axes.',
     hints: ['Define <code>real f(real x) { return 0.5*x^3; }</code>.', 'Plot with <code>draw(graph(f, -2, 2), blue);</code> and add both axes.'],
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
@@ -923,7 +925,7 @@ import three;
 draw(unitcube);
 draw((0,0,0)--(1,1,0), blue + dashed);</pre>
       </div>`,
-    prompt: 'Using <code>import three;</code>, draw <code>unitcube</code> and its main 3D space diagonal <code>(0,0,0)--(1,1,1)</code> in <code>red + dashed</code>.',
+    prompt: 'Import the 3D module, draw the unit cube, and add its main 3D space diagonal from <code>(0,0,0)</code> to <code>(1,1,1)</code> styled in <strong>red</strong> and <strong>dashed</strong>.',
     hints: ['Include <code>import three;</code> at the top.', 'Add <code>draw(unitcube);</code> and <code>draw((0,0,0)--(1,1,1), red + dashed);</code>.'],
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
@@ -942,7 +944,7 @@ draw((-2,0)--(2,0), linewidth(1.5));
 draw((0,-2)--(0,3), blue + dashed);
 dot("$P$", (0,2.5), NE);</pre>
       </div>`,
-    prompt: 'Draw base segment <code>(-3,0)--(3,0)</code>, its <code>red + dashed</code> perpendicular bisector <code>(0,-1)--(0,4)</code>, and isosceles sides <code>(-3,0)--(0,4)--(3,0)</code>.',
+    prompt: 'Draw base segment <code>(-3,0)--(3,0)</code>, its <strong>red</strong> and <strong>dashed</strong> perpendicular bisector <code>(0,-1)--(0,4)</code>, and the two equal sides connecting <code>(-3,0)</code> and <code>(3,0)</code> to <code>(0,4)</code>.',
     hints: ['Draw base <code>(-3,0)--(3,0)</code> and dashed bisector <code>(0,-1)--(0,4)</code>.', 'Connect <code>(-3,0)--(0,4)--(3,0)</code>.'],
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
@@ -963,7 +965,7 @@ draw(P--Q--R--cycle);
 draw(circumcircle(P,Q,R), purple);
 draw(incircle(P,Q,R), orange);</pre>
       </div>`,
-    prompt: 'Using <code>import geometry;</code> and <code>A=(-4,0)</code>, <code>B=(4,0)</code>, <code>C=(0,3)</code>, draw triangle <code>A--B--C--cycle</code>, its <code>blue</code> <code>circumcircle(A,B,C)</code>, and its <code>red</code> <code>incircle(A,B,C)</code>.',
+    prompt: 'Import the Euclidean geometry module, draw closed triangle <code>A=(-4,0)</code>, <code>B=(4,0)</code>, <code>C=(0,3)</code>, and construct its <strong>blue</strong> circumscribed circle and <strong>red</strong> inscribed circle.',
     hints: ['Include <code>import geometry;</code> at the top.', 'Draw <code>circumcircle(A,B,C)</code> in <code>blue</code> and <code>incircle(A,B,C)</code> in <code>red</code>.'],
     validate: (p) => {
       if (p.errors.length) return { pass: false, msg: p.errors[0] };
@@ -986,7 +988,7 @@ capstoneDrills.forEach((drill, idx) => {
     challengeHeading: 'Skill 10.' + num + ' Practice: ' + drill.title,
     challengePrompt: drill.prompt,
     hints: drill.hints,
-    starterCode: 'size(150);\n// ' + drill.prompt.replace(/<[^>]+>/g, '') + '\n',
+    starterCode: 'size(150);\n// Write your Asymptote solution for Skill 10.' + num + ' below\n',
     validate: drill.validate
   });
 });
